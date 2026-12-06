@@ -161,7 +161,7 @@ export function LibraryScreen() {
 
       for (let i = 0; i < targets.length; i += 20) {
         const chunk = targets.slice(i, i + 20);
-        const matches = await matchTmdbBatch(
+        const matchResponse = await matchTmdbBatch(
           chunk.map((m, idx) => ({
             rowNumber: idx + 1,
             title: m.title,
@@ -173,7 +173,7 @@ export function LibraryScreen() {
 
         for (let j = 0; j < chunk.length; j += 1) {
           const movie = chunk[j];
-          const res = matches[j];
+          const res = matchResponse.results[j];
           if (movie && res?.status === 'exact' && res.selected) {
             await enrichMovieFromTmdb(
               movie.id,

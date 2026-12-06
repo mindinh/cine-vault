@@ -140,6 +140,7 @@ export function useImportMutations() {
       fileBase64: string;
       sheetName?: string;
       headerRow?: number;
+      sampleLimit?: number;
       mapping?: ImportMapping;
       pipelineConfig?: Partial<ImportPresetConfig>;
     }) => parseImportWorkbook(payload, locale),
@@ -178,6 +179,9 @@ export function useImportMutations() {
       vendor?: string;
       purchasedAt?: string;
       totalPrice?: number;
+      existingBatchId?: string;
+      existingImportRecordId?: string;
+      skippedRowsCount?: number;
       rows: ImportPreviewRowDto[];
     }) => confirmImportWorkbook(payload, locale),
     onSuccess: ({ importRecord }) => {

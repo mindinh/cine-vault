@@ -8,11 +8,13 @@ import type {
   ImportMapping,
 } from '@cine-vault/shared';
 import { type FormEvent, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, CheckCircle2, History, ShieldAlert } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { AuthGate } from '@/components/auth-gate';
 import { PageHeader } from '@/components/layout/page-header';
 import {
+  Badge,
   Button,
   buttonVariants,
   Card,
@@ -24,6 +26,7 @@ import {
   FileDropzone,
   Input,
   NumberInput,
+  ProgressBar,
   Select,
 } from '@/components/ui';
 import { ImportPipelinePanel } from '@/features/imports/import-pipeline-panel';
@@ -31,6 +34,8 @@ import { type EditableImportRow, ImportReviewTable } from '@/features/imports/im
 import { useAuth } from '@/hooks/use-auth';
 import { useImportMutations, useImportPresetsQuery } from '@/hooks/use-catalog';
 import { useTmdbStatusQuery } from '@/hooks/use-movies';
+import { confirmImportWorkbook } from '@/lib/api/client';
+import { useUiStore } from '@/stores/ui-store';
 
 const DEFAULT_EXTRACTORS: ImportExtractorConfig = {
   smartDiscTitle: {
@@ -51,6 +56,8 @@ const DEFAULT_CLEANERS: ImportCleanerConfig = {
   normalizeTitleCase: true,
   normalizeCurrency: true,
 };
+
+const SAVE_CHUNK_SIZE = 250;
 
 function getTodayDayString() {
   const now = new Date();
@@ -77,11 +84,14 @@ function readFileAsBase64(file: File): Promise<string> {
 export function ImportScreen() {
   const t = useTranslations('imports');
   const tCommon = useTranslations('common');
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const pushToast = useUiStore((s) => s.pushToast);
+
   const { isAuthenticated, isAdmin } = useAuth();
   const presetsQuery = useImportPresetsQuery(isAuthenticated && isAdmin);
   const tmdbStatusQuery = useTmdbStatusQuery(isAuthenticated && isAdmin);
-  const { inspectMutation, parseMutation, savePresetMutation, confirmMutation } =
-    useImportMutations();
+  const { inspectMutation, parseMutation, savePresetMutation } = useImportMutations();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [batchTitle, setBatchTitle] = useState('');
@@ -101,7 +111,12 @@ export function ImportScreen() {
   const [extractors, setExtractors] = useState<ImportExtractorConfig>(DEFAULT_EXTRACTORS);
   const [cleaners, setCleaners] = useState<ImportCleanerConfig>(DEFAULT_CLEANERS);
   const [previewRows, setPreviewRows] = useState<EditableImportRow[]>([]);
+  const [totalSheetRows, setTotalSheetRows] = useState(0);
+  const [truncated, setTruncated] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
+
+  const [saveProgress, setSaveProgress] = useState<{ saved: number; total: number } | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   const [createdSummary, setCreatedSummary] = useState<{
     movies: number;
@@ -147,6 +162,8 @@ export function ImportScreen() {
     setInspected(null);
     setSelectedSheet('');
     setHeaderRow(1);
+    setTotalSheetRows(0);
+    setTruncated(false);
   }
 
   function handlePresetSelect(presetId: string) {
@@ -169,7 +186,7 @@ export function ImportScreen() {
     setCleaners(found.config.cleaners);
   }
 
-  async function executeParse(nextStep?: 2 | 3) {
+  async function executeParse(nextStep?: 2 | 3, sampleLimit?: number) {
     if (!fileBase64 || !fileName) return;
     setParseError(null);
     try {
@@ -178,6 +195,7 @@ export function ImportScreen() {
         fileBase64,
         sheetName: selectedSheet || undefined,
         headerRow,
+        sampleLimit,
         mapping: Object.keys(mapping).length > 0 ? mapping : undefined,
         pipelineConfig: {
           sheetName: selectedSheet || undefined,
@@ -188,6 +206,8 @@ export function ImportScreen() {
         },
       });
       setMapping(result.suggestedMapping);
+      setTotalSheetRows(result.totalSheetRows);
+      setTruncated(result.truncated);
       setPreviewRows(
         result.rows.map((r) => ({
           ...r,
@@ -202,7 +222,7 @@ export function ImportScreen() {
 
   async function handleStep1Submit(e: FormEvent) {
     e.preventDefault();
-    await executeParse(2);
+    await executeParse(2, 15);
   }
 
   async function handleSavePreset(name: string) {
@@ -221,23 +241,83 @@ export function ImportScreen() {
 
   async function handleConfirmImport() {
     const acceptedRows = previewRows.filter((r) => r.included && Boolean(r.title.trim()));
+    if (acceptedRows.length === 0) return;
+
+    const skippedCount = previewRows.length - acceptedRows.length;
     const parsedTotal = totalAmount.trim() ? Number(totalAmount.trim()) : undefined;
 
-    const result = await confirmMutation.mutateAsync({
-      fileName,
-      batchTitle: batchTitle.trim() || fileName,
-      vendor: vendor.trim() || undefined,
-      purchasedAt: purchasedAt ? new Date(`${purchasedAt}T12:00:00`).toISOString() : undefined,
-      totalPrice: Number.isFinite(parsedTotal) ? parsedTotal : undefined,
-      rows: acceptedRows,
-    });
+    setConfirmError(null);
+    setSaveProgress({ saved: 0, total: acceptedRows.length });
 
-    setCreatedSummary({
-      movies: result.importRecord.createdMovies,
-      copies: result.importRecord.createdCopies,
-      batchId: result.importRecord.purchaseBatchId,
-    });
-    setStep(4);
+    let existingBatchId: string | undefined;
+    let existingImportRecordId: string | undefined;
+    let finalMovies = 0;
+    let finalCopies = 0;
+
+    try {
+      for (let i = 0; i < acceptedRows.length; i += SAVE_CHUNK_SIZE) {
+        const chunk = acceptedRows.slice(i, i + SAVE_CHUNK_SIZE);
+        const chunkIndex = Math.floor(i / SAVE_CHUNK_SIZE) + 1;
+
+        try {
+          const res = await confirmImportWorkbook(
+            {
+              fileName,
+              batchTitle: batchTitle.trim() || fileName,
+              vendor: vendor.trim() || undefined,
+              purchasedAt: purchasedAt
+                ? new Date(`${purchasedAt}T12:00:00`).toISOString()
+                : undefined,
+              totalPrice: i === 0 && Number.isFinite(parsedTotal) ? parsedTotal : undefined,
+              existingBatchId,
+              existingImportRecordId,
+              skippedRowsCount: i === 0 ? skippedCount : 0,
+              rows: chunk,
+            },
+            locale,
+          );
+
+          existingBatchId = res.importRecord.purchaseBatchId ?? existingBatchId;
+          existingImportRecordId = res.importRecord.id;
+          finalMovies = res.importRecord.createdMovies;
+          finalCopies = res.importRecord.createdCopies;
+
+          setSaveProgress({
+            saved: Math.min(i + chunk.length, acceptedRows.length),
+            total: acceptedRows.length,
+          });
+        } catch (chunkErr) {
+          const msg = chunkErr instanceof Error ? chunkErr.message : 'Failed to save import batch.';
+          throw new Error(`Chunk ${chunkIndex} (rows ${i + 1}–${i + chunk.length}): ${msg}`, {
+            cause: chunkErr,
+          });
+        }
+      }
+
+      void queryClient.invalidateQueries({ queryKey: ['imports'] });
+      void queryClient.invalidateQueries({ queryKey: ['movies'] });
+      void queryClient.invalidateQueries({ queryKey: ['purchases'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+
+      pushToast({
+        tone: 'success',
+        title: locale === 'vi' ? 'Đã nhập danh sách phim thành công' : 'Excel import completed',
+        description: `${finalMovies} movies · ${finalCopies} discs`,
+      });
+
+      setCreatedSummary({
+        movies: finalMovies,
+        copies: finalCopies,
+        batchId: existingBatchId ?? null,
+      });
+      setStep(4);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not save import batch.';
+      setConfirmError(msg);
+      pushToast({ tone: 'error', title: msg });
+    } finally {
+      setSaveProgress(null);
+    }
   }
 
   function resetWizard() {
@@ -248,6 +328,7 @@ export function ImportScreen() {
     setCleaners(DEFAULT_CLEANERS);
     setPreviewRows([]);
     setParseError(null);
+    setConfirmError(null);
     setCreatedSummary(null);
   }
 
@@ -369,6 +450,15 @@ export function ImportScreen() {
 
                     {inspected && (
                       <div className="space-y-3 rounded-panel border border-border bg-warm/35 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2">
+                          <span className="text-xs font-medium text-foreground">
+                            {inspected.activeSheet}
+                          </span>
+                          <Badge variant="blue" className="font-mono">
+                            {t('detectedRowsBadge', { count: inspected.totalDataRows })}
+                          </Badge>
+                        </div>
+
                         <div className="grid gap-3 sm:grid-cols-2">
                           <Select
                             label={t('sheetLabel')}
@@ -438,13 +528,15 @@ export function ImportScreen() {
                     extractors={extractors}
                     cleaners={cleaners}
                     previewRows={previewRows}
+                    totalSheetRows={totalSheetRows}
+                    truncated={truncated}
                     isParsing={parseMutation.isPending}
                     isSavingPreset={savePresetMutation.isPending}
                     parseError={parseError}
                     onMappingChange={setMapping}
                     onExtractorsChange={setExtractors}
                     onCleanersChange={setCleaners}
-                    onRefreshPreview={() => void executeParse()}
+                    onRefreshPreview={() => void executeParse(undefined, 15)}
                     onSavePreset={(name) => void handleSavePreset(name)}
                   />
 
@@ -458,7 +550,7 @@ export function ImportScreen() {
                       disabled={parseMutation.isPending}
                       onClick={() => void executeParse(3)}
                     >
-                      {t('nextReview')}
+                      {parseMutation.isPending ? t('parsing') : t('nextReview')}
                       <ArrowRight className="size-4" />
                     </Button>
                   </div>
@@ -481,20 +573,48 @@ export function ImportScreen() {
                     onRowsChange={setPreviewRows}
                   />
 
+                  {saveProgress && (
+                    <div className="space-y-1.5 rounded-panel border border-accent-border bg-accent-soft/45 p-3">
+                      <div className="flex justify-between text-xs font-medium">
+                        <span>
+                          {t('savingProgress', {
+                            saved: saveProgress.saved,
+                            total: saveProgress.total,
+                          })}
+                        </span>
+                        <span className="font-mono">
+                          {Math.round((saveProgress.saved / Math.max(saveProgress.total, 1)) * 100)}
+                          %
+                        </span>
+                      </div>
+                      <ProgressBar value={saveProgress.saved} max={saveProgress.total} />
+                    </div>
+                  )}
+
+                  {confirmError && (
+                    <p className="rounded-control border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs text-danger">
+                      {confirmError}
+                    </p>
+                  )}
+
                   <div className="flex items-center justify-between border-t border-border pt-4">
-                    <Button variant="secondary" onClick={() => setStep(2)}>
+                    <Button
+                      variant="secondary"
+                      disabled={Boolean(saveProgress)}
+                      onClick={() => setStep(2)}
+                    >
                       <ArrowLeft className="size-4" />
                       {t('back')}
                     </Button>
                     <Button
                       variant="primary"
                       disabled={
-                        confirmMutation.isPending ||
+                        Boolean(saveProgress) ||
                         previewRows.filter((r) => r.included && r.title.trim()).length === 0
                       }
                       onClick={() => void handleConfirmImport()}
                     >
-                      {confirmMutation.isPending ? t('confirming') : t('confirmImport')}
+                      {saveProgress ? t('confirming') : t('confirmImport')}
                     </Button>
                   </div>
                 </CardContent>
@@ -525,7 +645,7 @@ export function ImportScreen() {
                         href={`/purchases/${createdSummary.batchId}`}
                         className={buttonVariants({ variant: 'secondary' })}
                       >
-                        {t('purchaseDetails')}
+                        {t('viewBatchDetails')}
                       </Link>
                     )}
                     <Button variant="ghost" onClick={resetWizard}>

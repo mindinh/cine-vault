@@ -32,6 +32,8 @@ export function ImportPipelinePanel({
   extractors,
   cleaners,
   previewRows,
+  totalSheetRows,
+  truncated,
   isParsing,
   isSavingPreset,
   parseError,
@@ -46,6 +48,8 @@ export function ImportPipelinePanel({
   extractors: ImportExtractorConfig;
   cleaners: ImportCleanerConfig;
   previewRows: ImportPreviewRowDto[];
+  totalSheetRows: number;
+  truncated: boolean;
   isParsing: boolean;
   isSavingPreset: boolean;
   parseError: string | null;
@@ -371,7 +375,18 @@ export function ImportPipelinePanel({
       </div>
 
       <div className="space-y-2.5">
-        <h3 className="text-sm font-semibold text-foreground">{t('livePreviewTitle')}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-foreground">{t('livePreviewTitle')}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="blue" className="font-mono">
+              {t('totalSheetRowsBadge', {
+                shown: Math.min(previewRows.length, 5),
+                total: totalSheetRows,
+              })}
+            </Badge>
+            {truncated && <Badge variant="warning">{t('truncatedNotice')}</Badge>}
+          </div>
+        </div>
         <div className="space-y-2">
           {previewRows.slice(0, 5).map((row) => (
             <div

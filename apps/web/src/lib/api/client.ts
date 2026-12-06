@@ -15,7 +15,7 @@ import type {
   ParseImportResponseDto,
   PurchaseBatchDetailDto,
   PurchaseBatchSummaryDto,
-  TmdbBatchMatchRowResultDto,
+  TmdbBatchMatchResponseDto,
   TmdbCandidateDto,
   TmdbMovieDetailDto,
   WatchlistItemDto,
@@ -270,8 +270,8 @@ export function matchTmdbBatch(
     releaseYear?: number | null;
   }>,
   locale: string,
-): Promise<TmdbBatchMatchRowResultDto[]> {
-  return apiFetch<TmdbBatchMatchRowResultDto[]>('/tmdb/match-batch', {
+): Promise<TmdbBatchMatchResponseDto> {
+  return apiFetch<TmdbBatchMatchResponseDto>('/tmdb/match-batch', {
     method: 'POST',
     body: JSON.stringify({ items }),
     locale,
@@ -338,6 +338,7 @@ export function parseImportWorkbook(
     fileBase64: string;
     sheetName?: string;
     headerRow?: number;
+    sampleLimit?: number;
     mapping?: ImportMapping;
     pipelineConfig?: Partial<ImportPresetConfig>;
   },
@@ -382,6 +383,9 @@ export function confirmImportWorkbook(
     vendor?: string;
     purchasedAt?: string;
     totalPrice?: number;
+    existingBatchId?: string;
+    existingImportRecordId?: string;
+    skippedRowsCount?: number;
     rows: Array<
       Pick<
         ImportPreviewRowDto,
@@ -413,32 +417,39 @@ export function confirmImportWorkbook(
   },
   locale: string,
 ): Promise<{ importRecord: ImportRecordDto }> {
+  const clampStr = (val: string | null | undefined, max: number): string | null => {
+    if (!val) return null;
+    const trimmed = val.trim();
+    if (!trimmed) return null;
+    return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
+  };
+
   const sanitizedPayload = {
     ...payload,
     rows: payload.rows.map((row) => ({
-      title: row.title,
-      rawTitle: row.rawTitle,
-      originalTitle: row.originalTitle,
-      vietnameseTitle: row.vietnameseTitle,
-      releaseYear: row.releaseYear,
-      catalogNumber: row.catalogNumber,
-      format: row.format,
-      audioSpec: row.audioSpec,
-      edition: row.edition,
-      price: row.price,
-      fileSizeMb: row.fileSizeMb,
-      notes: row.notes,
-      matchedMovieId: row.matchedMovieId,
-      tmdbId: row.tmdbId,
-      imdbId: row.imdbId,
-      posterUrl: row.posterUrl,
-      backdropUrl: row.backdropUrl,
-      tmdbRating: row.tmdbRating,
-      overview: row.overview,
-      genres: row.genres,
-      runtimeMinutes: row.runtimeMinutes,
-      director: row.director,
-      cast: row.cast,
+      title: row.title.trim().slice(0, 300),
+      rawTitle: clampStr(row.rawTitle, 500),
+      originalTitle: clampStr(row.originalTitle, 300),
+      vietnameseTitle: clampStr(row.vietnameseTitle, 300),
+      releaseYear: row.releaseYear ?? null,
+      catalogNumber: clampStr(row.catalogNumber, 64),
+      format: clampStr(row.format, 100),
+      audioSpec: clampStr(row.audioSpec, 200),
+      edition: clampStr(row.edition, 160),
+      price: row.price ?? null,
+      fileSizeMb: row.fileSizeMb ?? null,
+      notes: clampStr(row.notes, 1000),
+      matchedMovieId: row.matchedMovieId ?? null,
+      tmdbId: row.tmdbId ?? null,
+      imdbId: clampStr(row.imdbId, 32),
+      posterUrl: clampStr(row.posterUrl, 500),
+      backdropUrl: clampStr(row.backdropUrl, 500),
+      tmdbRating: row.tmdbRating ?? null,
+      overview: clampStr(row.overview, 5000),
+      genres: row.genres ?? [],
+      runtimeMinutes: row.runtimeMinutes ?? null,
+      director: clampStr(row.director, 200),
+      cast: row.cast ?? [],
     })),
   };
   return apiFetch<{ importRecord: ImportRecordDto }>('/imports/confirm', {
