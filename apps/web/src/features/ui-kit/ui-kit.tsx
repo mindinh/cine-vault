@@ -15,7 +15,9 @@ import { CineVaultLogo } from '@/components/brand/cine-vault-logo';
 import Link from 'next/link';
 import { ThemeControls } from '@/components/theme-controls';
 import {
+  Avatar,
   Badge,
+  BarChart,
   Button,
   Card,
   CardContent,
@@ -28,10 +30,16 @@ import {
   Drawer,
   DropdownMenu,
   EmptyState,
+  FileDropzone,
   IconButton,
   Input,
+  NumberInput,
   Pagination,
+  ProgressBar,
+  SearchInput,
+  SegmentedControl,
   Select,
+  StatCard,
   Table,
   TableBody,
   TableCell,
@@ -93,6 +101,10 @@ export function UiKit() {
   const [page, setPage] = useState(1);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [message, setMessage] = useState('');
+  const [kitSearch, setKitSearch] = useState('');
+  const [kitPrice, setKitPrice] = useState('450000');
+  const [kitSegment, setKitSegment] = useState('4k');
+  const [kitFile, setKitFile] = useState<{ name: string; size: number } | null>(null);
   return (
     <>
       <a
@@ -473,6 +485,75 @@ export function UiKit() {
                 }
               />
             </Card>
+          </Section>
+
+          <Section
+            id="studio"
+            number="05"
+            title="Studio Primitives"
+            description="Custom reusable search, numeric, segmented, analytics, and file upload components with zero raw browser controls."
+          >
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard label="Movies" value="1,240" subtext="+18 this month" icon={<Film />} />
+              <StatCard label="4K Copies" value="640" subtext="52% of vault" icon={<Check />} />
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Card>
+                <CardContent className="space-y-4">
+                  <SearchInput
+                    label="Studio search"
+                    pill
+                    shortcutHint="/"
+                    placeholder="Search title or catalog #…"
+                    value={kitSearch}
+                    onChange={(e) => setKitSearch(e.target.value)}
+                    onClear={() => setKitSearch('')}
+                  />
+                  <NumberInput
+                    label="Custom numeric input"
+                    unit="VND"
+                    value={kitPrice}
+                    onValueChange={setKitPrice}
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <SegmentedControl
+                      aria-label="Preview quality"
+                      value={kitSegment}
+                      onValueChange={setKitSegment}
+                      options={[
+                        { value: 'all', label: 'All' },
+                        { value: '4k', label: '4K' },
+                        { value: '1080p', label: '1080p' },
+                      ]}
+                    />
+                    <Avatar name="Shuvo Admin" isAdmin />
+                  </div>
+                  <ProgressBar value={78} max={100} showPercent />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="space-y-4">
+                  <BarChart
+                    data={[
+                      { label: '4K UHD', value: 42 },
+                      { label: '1080p', value: 28 },
+                      { label: 'Remux', value: 19 },
+                      { label: 'WEB-DL', value: 11 },
+                    ]}
+                  />
+                  <FileDropzone
+                    prompt="Drop .xlsx file or click to browse"
+                    hint="Excel spreadsheet up to 10 MB"
+                    fileName={kitFile?.name}
+                    fileSizeBytes={kitFile?.size}
+                    onFileSelected={(file) => setKitFile({ name: file.name, size: file.size })}
+                    onClear={() => setKitFile(null)}
+                  />
+                </CardContent>
+              </Card>
+            </div>
           </Section>
         </div>
         <footer className="mt-12 flex flex-wrap justify-between gap-3 border-t border-border pt-5 text-xs text-muted">
