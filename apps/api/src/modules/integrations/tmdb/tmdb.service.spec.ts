@@ -47,40 +47,37 @@ describe('TmdbService', () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain('api_key=abc123v3key');
   });
 
-  it('merges vi-VN and en-US metadata and respects overwrite=false in enrichMovie', async () => {
+  it('fetches details in a single TMDB request via append_to_response=translations and respects overwrite=false', async () => {
     const fetchMock = jest.fn(async (url: string) => {
-      if (url.includes('language=vi-VN')) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            id: 157336,
-            title: 'Hố Đen Tử Thần',
-            original_title: 'Interstellar',
-            release_date: '2014-11-05',
-            overview: 'Mô tả tiếng Việt',
-            genres: [{ id: 18, name: 'Chính Kịch' }],
-            runtime: 169,
-            poster_path: '/poster.jpg',
-            backdrop_path: '/backdrop.jpg',
-            vote_average: 8.43,
-            external_ids: { imdb_id: 'tt0816692' },
-            credits: {
-              crew: [{ job: 'Director', name: 'Christopher Nolan' }],
-              cast: [{ name: 'Matthew McConaughey', order: 0 }],
-            },
-          }),
-        };
-      }
+      expect(url).toContain('append_to_response=credits%2Cexternal_ids%2Ctranslations');
       return {
         ok: true,
         status: 200,
         json: async () => ({
           id: 157336,
-          title: 'Interstellar',
+          title: 'Hố Đen Tử Thần',
           original_title: 'Interstellar',
           release_date: '2014-11-05',
-          overview: 'English overview',
+          overview: 'Mô tả tiếng Việt',
+          genres: [{ id: 18, name: 'Chính Kịch' }],
+          runtime: 169,
+          poster_path: '/poster.jpg',
+          backdrop_path: '/backdrop.jpg',
+          vote_average: 8.43,
+          external_ids: { imdb_id: 'tt0816692' },
+          credits: {
+            crew: [{ job: 'Director', name: 'Christopher Nolan' }],
+            cast: [{ name: 'Matthew McConaughey', order: 0 }],
+          },
+          translations: {
+            translations: [
+              {
+                iso_639_1: 'en',
+                iso_3166_1: 'US',
+                data: { title: 'Interstellar', overview: 'English overview' },
+              },
+            ],
+          },
         }),
       };
     });
@@ -122,13 +119,64 @@ describe('TmdbService', () => {
     );
 
     const updated = await svc.enrichMovie('m1', 157336, false);
-    // Existing curated fields stay untouched when overwrite=false
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(updated.title).toBe('Interstellar (Custom)');
     expect(updated.vietnameseTitle).toBe('Tên Riêng Của Tôi');
-    // Missing fields are filled from TMDB
     expect(updated.overview).toBe('Mô tả tiếng Việt');
     expect(updated.posterUrl).toBe('https://image.tmdb.org/t/p/w500/poster.jpg');
     expect(updated.director).toBe('Christopher Nolan');
     expect(updated.tmdbId).toBe(157336);
+  });
+
+  it('deduplicates identical items in matchBatch and reports exact tmdbRequestsCount', async () => {
+    const fetchMock = jest.fn(async (url: string) => {
+      if (url.includes('/search/movie')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            results: [
+              {
+                id: 99,
+                title: 'Interstellar',
+                original_title: 'Interstellar',
+                release_date: '2014-11-05',
+                poster_path: '/p.jpg',
+              },
+            ],
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          id: 99,
+          title: 'Hố Đen Tử Thần',
+          original_title: 'Interstellar',
+          release_date: '2014-11-05',
+          translations: {
+            translations: [{ iso_639_1: 'en', iso_3166_1: 'US', data: { title: 'Interstellar' } }],
+          },
+        }),
+      };
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const svc = new TmdbService({
+      get: () => 'eyJ.payload.sig',
+    } as unknown as ConfigService);
+
+    const res = await svc.matchBatch([
+      { rowNumber: 2, title: 'Interstellar', releaseYear: 2014 },
+      { rowNumber: 3, title: 'Interstellar', releaseYear: 2014 },
+    ]);
+
+    // 1 search + 1 detail = 2 TMDB requests for both duplicate rows
+    expect(res.tmdbRequestsCount).toBe(2);
+    expect(res.results).toHaveLength(2);
+    expect(res.results[0]?.status).toBe('exact');
+    expect(res.results[1]?.rowNumber).toBe(3);
+    expect(res.results[1]?.selected?.tmdbId).toBe(99);
   });
 });

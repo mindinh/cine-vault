@@ -1,5 +1,6 @@
 import type {
   MovieItemDto,
+  TmdbBatchMatchResponseDto,
   TmdbBatchMatchRowResultDto,
   TmdbCandidateDto,
   TmdbMovieDetailDto,
@@ -36,6 +37,15 @@ interface TmdbSearchApiResponse {
   results?: TmdbSearchApiResult[];
 }
 
+interface TmdbTranslationItem {
+  iso_3166_1?: string;
+  iso_639_1?: string;
+  data?: {
+    title?: string;
+    overview?: string;
+  };
+}
+
 interface TmdbMovieApiResponse {
   id: number;
   imdb_id?: string | null;
@@ -52,6 +62,9 @@ interface TmdbMovieApiResponse {
   credits?: {
     crew?: Array<{ job?: string; name?: string }>;
     cast?: Array<{ name?: string; order?: number }>;
+  };
+  translations?: {
+    translations?: TmdbTranslationItem[];
   };
 }
 
@@ -119,6 +132,7 @@ export class TmdbService {
   private async tmdbGet<T>(
     path: string,
     params: Record<string, string | number | undefined>,
+    counter?: { count: number },
   ): Promise<T> {
     const token = this.requireToken();
     const isJwtBearer = token.includes('.');
@@ -141,6 +155,7 @@ export class TmdbService {
     let lastError: unknown;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
+        if (counter) counter.count += 1;
         const res = await fetch(url.toString(), {
           headers,
           signal: AbortSignal.timeout(TMDB_TIMEOUT_MS),
@@ -177,36 +192,37 @@ export class TmdbService {
     );
   }
 
-  async searchMovies(query: string, year?: number): Promise<TmdbCandidateDto[]> {
+  async searchMovies(
+    query: string,
+    year?: number,
+    counter?: { count: number },
+  ): Promise<TmdbCandidateDto[]> {
     const trimmed = query.trim();
     if (!trimmed) return [];
 
-    const viRes = await this.tmdbGet<TmdbSearchApiResponse>('/search/movie', {
-      query: trimmed,
-      year,
-      language: 'vi-VN',
-      include_adult: 'false',
-    });
+    const viRes = await this.tmdbGet<TmdbSearchApiResponse>(
+      '/search/movie',
+      {
+        query: trimmed,
+        year,
+        language: 'vi-VN',
+        include_adult: 'false',
+      },
+      counter,
+    );
 
     let rawResults = viRes.results ?? [];
     if (rawResults.length === 0 && year !== undefined) {
-      // Retry without strict year filter in case release year differs by +-1 across regions
-      const fallbackYear = await this.tmdbGet<TmdbSearchApiResponse>('/search/movie', {
-        query: trimmed,
-        language: 'vi-VN',
-        include_adult: 'false',
-      });
+      const fallbackYear = await this.tmdbGet<TmdbSearchApiResponse>(
+        '/search/movie',
+        {
+          query: trimmed,
+          language: 'vi-VN',
+          include_adult: 'false',
+        },
+        counter,
+      );
       rawResults = fallbackYear.results ?? [];
-    }
-
-    if (rawResults.length === 0) {
-      const enRes = await this.tmdbGet<TmdbSearchApiResponse>('/search/movie', {
-        query: trimmed,
-        year,
-        language: 'en-US',
-        include_adult: 'false',
-      });
-      rawResults = enRes.results ?? [];
     }
 
     const normQuery = normalizeSearchText(trimmed);
@@ -240,26 +256,29 @@ export class TmdbService {
     return scored.slice(0, 5).map((entry) => entry.candidate);
   }
 
-  async getMovieDetails(tmdbId: number): Promise<TmdbMovieDetailDto> {
-    const [vi, en] = await Promise.all([
-      this.tmdbGet<TmdbMovieApiResponse>(`/movie/${tmdbId}`, {
+  async getMovieDetails(tmdbId: number, counter?: { count: number }): Promise<TmdbMovieDetailDto> {
+    const vi = await this.tmdbGet<TmdbMovieApiResponse>(
+      `/movie/${tmdbId}`,
+      {
         language: 'vi-VN',
-        append_to_response: 'credits,external_ids',
-      }),
-      this.tmdbGet<TmdbMovieApiResponse>(`/movie/${tmdbId}`, {
-        language: 'en-US',
-      }),
-    ]);
+        append_to_response: 'credits,external_ids,translations',
+      },
+      counter,
+    );
 
-    const enTitle = en.title?.trim() || vi.original_title?.trim() || vi.title?.trim() || 'Untitled';
+    const translations = vi.translations?.translations ?? [];
+    const enTrans =
+      translations.find((tr) => tr.iso_639_1 === 'en' && tr.iso_3166_1 === 'US') ??
+      translations.find((tr) => tr.iso_639_1 === 'en');
+
+    const enTitle =
+      enTrans?.data?.title?.trim() || vi.original_title?.trim() || vi.title?.trim() || 'Untitled';
     const viTitleRaw = vi.title?.trim() || null;
     const vietnameseTitle =
       viTitleRaw && viTitleRaw.toLowerCase() !== enTitle.toLowerCase() ? viTitleRaw : null;
 
-    const overview = vi.overview?.trim() || en.overview?.trim() || null;
-    const genres = (vi.genres?.length ? vi.genres : (en.genres ?? []))
-      .map((g) => g.name.trim())
-      .filter(Boolean);
+    const overview = vi.overview?.trim() || enTrans?.data?.overview?.trim() || null;
+    const genres = (vi.genres ?? []).map((g) => g.name.trim()).filter(Boolean);
 
     const director = vi.credits?.crew?.find((c) => c.job === 'Director')?.name?.trim() ?? null;
     const cast = (vi.credits?.cast ?? [])
@@ -273,15 +292,15 @@ export class TmdbService {
       tmdbId: vi.id,
       imdbId: vi.external_ids?.imdb_id || vi.imdb_id || null,
       title: enTitle,
-      originalTitle: vi.original_title?.trim() || en.original_title?.trim() || null,
+      originalTitle: vi.original_title?.trim() || null,
       vietnameseTitle,
-      releaseYear: parseReleaseYear(en.release_date || vi.release_date),
+      releaseYear: parseReleaseYear(vi.release_date),
       overview,
       genres,
-      runtimeMinutes: vi.runtime ?? en.runtime ?? null,
-      posterUrl: buildImageUrl(vi.poster_path || en.poster_path, 'w500'),
-      backdropUrl: buildImageUrl(vi.backdrop_path || en.backdrop_path, 'w1280'),
-      tmdbRating: roundRating(vi.vote_average ?? en.vote_average),
+      runtimeMinutes: vi.runtime ?? null,
+      posterUrl: buildImageUrl(vi.poster_path, 'w500'),
+      backdropUrl: buildImageUrl(vi.backdrop_path, 'w1280'),
+      tmdbRating: roundRating(vi.vote_average),
       director,
       cast,
     };
@@ -362,76 +381,94 @@ export class TmdbService {
     return serializeMovie(updated);
   }
 
-  async matchBatch(items: MatchBatchItemDto[]): Promise<TmdbBatchMatchRowResultDto[]> {
+  async matchBatch(items: MatchBatchItemDto[]): Promise<TmdbBatchMatchResponseDto> {
     this.requireToken();
+    const counter = { count: 0 };
+
+    // Deduplicate identical titles+year inside the same batch so TMDB is only queried once per unique movie
+    const uniqueGroups = new Map<string, { queryItem: MatchBatchItemDto; indices: number[] }>();
+
+    items.forEach((item, index) => {
+      const key = `${normalizeSearchText(item.title)}::${item.releaseYear ?? ''}`;
+      const existingGroup = uniqueGroups.get(key);
+      if (existingGroup) {
+        existingGroup.indices.push(index);
+      } else {
+        uniqueGroups.set(key, { queryItem: item, indices: [index] });
+      }
+    });
+
+    const groups = Array.from(uniqueGroups.values());
     const results: TmdbBatchMatchRowResultDto[] = new Array(items.length);
-    const concurrency = 5;
+    const concurrency = 6;
     let cursor = 0;
 
     const worker = async () => {
-      while (cursor < items.length) {
-        const index = cursor;
+      while (cursor < groups.length) {
+        const groupIdx = cursor;
         cursor += 1;
-        const item = items[index];
-        if (!item) continue;
+        const group = groups[groupIdx];
+        if (!group) continue;
+        const { queryItem, indices } = group;
+
+        let outcome: Omit<TmdbBatchMatchRowResultDto, 'rowNumber'>;
         try {
-          let candidates = await this.searchMovies(item.title, item.releaseYear ?? undefined);
-          if (candidates.length === 0 && item.vietnameseTitle) {
+          let candidates = await this.searchMovies(
+            queryItem.title,
+            queryItem.releaseYear ?? undefined,
+            counter,
+          );
+          if (candidates.length === 0 && queryItem.vietnameseTitle) {
             candidates = await this.searchMovies(
-              item.vietnameseTitle,
-              item.releaseYear ?? undefined,
+              queryItem.vietnameseTitle,
+              queryItem.releaseYear ?? undefined,
+              counter,
             );
           }
 
           const top = candidates[0];
           if (!top) {
-            results[index] = {
-              rowNumber: item.rowNumber,
-              status: 'not_found',
-              selected: null,
-              candidates: [],
-            };
-            continue;
-          }
-
-          const normQuery = normalizeSearchText(item.title);
-          const topNorm = normalizeSearchText(top.title);
-          const topOrigNorm = normalizeSearchText(top.originalTitle || '');
-          const titleExact = topNorm === normQuery || topOrigNorm === normQuery;
-          const yearExact = item.releaseYear != null && top.releaseYear === item.releaseYear;
-
-          const isExact =
-            (candidates.length === 1 && (titleExact || yearExact)) ||
-            (titleExact && (yearExact || item.releaseYear == null));
-
-          if (isExact) {
-            const selected = await this.getMovieDetails(top.tmdbId);
-            results[index] = {
-              rowNumber: item.rowNumber,
-              status: 'exact',
-              selected,
-              candidates,
-            };
+            outcome = { status: 'not_found', selected: null, candidates: [] };
           } else {
-            results[index] = {
-              rowNumber: item.rowNumber,
-              status: 'ambiguous',
-              selected: null,
-              candidates,
-            };
+            const normQuery = normalizeSearchText(queryItem.title);
+            const topNorm = normalizeSearchText(top.title);
+            const topOrigNorm = normalizeSearchText(top.originalTitle || '');
+            const titleExact = topNorm === normQuery || topOrigNorm === normQuery;
+            const yearExact =
+              queryItem.releaseYear != null && top.releaseYear === queryItem.releaseYear;
+
+            const isExact =
+              (candidates.length === 1 && (titleExact || yearExact)) ||
+              (titleExact && (yearExact || queryItem.releaseYear == null));
+
+            if (isExact) {
+              const selected = await this.getMovieDetails(top.tmdbId, counter);
+              outcome = { status: 'exact', selected, candidates };
+            } else {
+              outcome = { status: 'ambiguous', selected: null, candidates };
+            }
           }
         } catch {
-          results[index] = {
-            rowNumber: item.rowNumber,
-            status: 'not_found',
-            selected: null,
-            candidates: [],
-          };
+          outcome = { status: 'not_found', selected: null, candidates: [] };
+        }
+
+        for (const idx of indices) {
+          const originalItem = items[idx];
+          if (originalItem) {
+            results[idx] = {
+              rowNumber: originalItem.rowNumber,
+              ...outcome,
+            };
+          }
         }
       }
     };
 
-    await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()));
-    return results;
+    await Promise.all(Array.from({ length: Math.min(concurrency, groups.length) }, () => worker()));
+
+    return {
+      results,
+      tmdbRequestsCount: counter.count,
+    };
   }
 }
