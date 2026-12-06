@@ -27,7 +27,7 @@ interface FieldProps {
   wrapperClassName?: string;
 }
 export const inputStyles =
-  'cv-control w-full h-control rounded-control border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted/80 transition-colors hover:border-border-strong aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-warm disabled:opacity-60';
+  'cv-control w-full h-control rounded-control border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted/75 transition-all hover:border-border-strong focus:border-foreground/45 focus:outline-none focus:ring-2 focus:ring-foreground/8 aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-warm disabled:opacity-60';
 function Field({
   id,
   label,

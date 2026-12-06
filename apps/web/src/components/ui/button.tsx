@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
 
 export const buttonVariants = cva(
-  'cv-control inline-flex shrink-0 items-center justify-center gap-2 rounded-control border text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
+  'cv-control inline-flex shrink-0 items-center justify-center gap-2 border text-sm font-medium whitespace-nowrap transition-all active:scale-[0.99] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -18,19 +18,37 @@ export const buttonVariants = cva(
       size: {
         sm: 'h-control-sm px-3 text-xs',
         md: 'h-control px-3.5',
-        lg: 'h-10 px-4',
+        lg: 'h-10 px-5',
         icon: 'size-control p-0',
       },
+      shape: {
+        default: 'rounded-control',
+        pill: 'rounded-full',
+      },
     },
-    defaultVariants: { variant: 'secondary', size: 'md' },
+    defaultVariants: { variant: 'secondary', size: 'md', shape: 'default' },
   },
 );
+
 export type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants>;
-export function Button({ className, variant, size, type = 'button', ...props }: ButtonProps) {
+
+export function Button({
+  className,
+  variant,
+  size,
+  shape,
+  type = 'button',
+  ...props
+}: ButtonProps) {
   return (
-    <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
+    <button
+      type={type}
+      className={cn(buttonVariants({ variant, size, shape }), className)}
+      {...props}
+    />
   );
 }
+
 export function IconButton({
   label,
   ...props

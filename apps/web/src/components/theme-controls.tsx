@@ -2,6 +2,7 @@
 import { useTheme } from '@/components/theme-provider';
 import { Select } from '@/components/ui/select';
 import type { Accent, Density, Theme } from '@/theme/types';
+
 export function ThemeControls() {
   const { theme, accent, density, setTheme, setAccent, setDensity } = useTheme();
   return (
@@ -11,8 +12,9 @@ export function ThemeControls() {
         value={theme}
         onValueChange={(value) => setTheme(value as Theme)}
         options={[
-          { value: 'warm', label: 'Warm cream' },
-          { value: 'neutral', label: 'Neutral' },
+          { value: 'paper', label: 'Archival Paper (Light)' },
+          { value: 'studio', label: 'Crisp Studio (Light)' },
+          { value: 'dusk', label: 'Soft Dusk' },
         ]}
       />
       <Select
@@ -20,9 +22,9 @@ export function ThemeControls() {
         value={accent}
         onValueChange={(value) => setAccent(value as Accent)}
         options={[
-          { value: 'blue', label: 'Baby blue' },
-          { value: 'sage', label: 'Sage' },
-          { value: 'plum', label: 'Plum' },
+          { value: 'indigo', label: 'Cinema Indigo' },
+          { value: 'terracotta', label: 'Terracotta' },
+          { value: 'sage', label: 'Forest Sage' },
         ]}
       />
       <Select

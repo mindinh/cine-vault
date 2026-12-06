@@ -1,87 +1,143 @@
-/* Foundation palette is private to the theme. Components consume semantic roles. */
+/* Semantic design tokens consumed across all CineVault surfaces and primitives. */
 :root,
 .cv-theme {
-  --cv-canvas: #fdfbf7;
+  /* Archival Paper (bright, warm daylight default) */
+  --cv-canvas: #f7f4ee;
   --cv-surface: #ffffff;
-  --cv-warm: #f6f0e8;
-  --cv-border: #eae0d5;
-  --cv-border-strong: #dcd0c0;
-  --cv-foreground: #4a3728;
-  --cv-muted: #7a6250;
-  --cv-brand-mark: #9a6f4f;
+  --cv-warm: #efeae1;
+  --cv-border: #e4ddd2;
+  --cv-border-strong: #d4c9b9;
+  --cv-foreground: #1c1917;
+  --cv-muted: #67605a;
+  --cv-brand-mark: #25467a;
   --cv-brand: #7a563c;
   --cv-brand-soft: #f3e9de;
   --cv-brand-border: #e4d3bf;
-  --cv-accent: #5aa9e6;
-  --cv-primary: #2b6ea6;
-  --cv-primary-hover: #235c8b;
+  /* Cinema Indigo default accent */
+  --cv-accent: #25467a;
+  --cv-primary: #25467a;
+  --cv-primary-hover: #1d3761;
   --cv-primary-foreground: #ffffff;
-  --cv-accent-soft: #eaf5fd;
-  --cv-accent-soft-hover: #dceefb;
-  --cv-accent-foreground: #2b6ea6;
-  --cv-accent-border: #b8dcf7;
-  --cv-success: #2e7d4f;
-  --cv-success-soft: #e7f6ec;
-  --cv-success-border: #c5e8d0;
-  --cv-warning: #945414;
-  --cv-warning-soft: #fef5e6;
-  --cv-warning-border: #f5dcb1;
-  --cv-danger: #b53126;
-  --cv-danger-soft: #fdecec;
-  --cv-danger-hover: #fadada;
-  --cv-danger-border: #f5c6c6;
-  --cv-overlay: rgb(74 55 40 / 30%);
-  --cv-font-sans: Arial, Helvetica, sans-serif;
-  --cv-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --cv-accent-soft: #edf2fa;
+  --cv-accent-soft-hover: #dfeaf7;
+  --cv-accent-foreground: #1d3761;
+  --cv-accent-border: #c3d2ea;
+  --cv-success: #047857;
+  --cv-success-soft: #ecfdf5;
+  --cv-success-border: #a7f3d0;
+  --cv-warning: #b45309;
+  --cv-warning-soft: #fffbeb;
+  --cv-warning-border: #fde68a;
+  --cv-danger: #dc2626;
+  --cv-danger-soft: #fef2f2;
+  --cv-danger-hover: #fee2e2;
+  --cv-danger-border: #fecaca;
+  --cv-overlay: rgb(28 25 23 / 28%);
+  --cv-font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --cv-font-display: var(--font-newsreader), Georgia, 'Times New Roman', serif;
+  --cv-font-mono: var(--font-jetbrains-mono), ui-monospace, 'SFMono-Regular', monospace;
   --cv-space-unit: 0.25rem;
   --cv-radius-small: 0.375rem;
   --cv-radius-control: 0.5rem;
   --cv-radius-panel: 0.75rem;
-  --cv-radius-dialog: 1rem;
-  --cv-control-height: 2.25rem;
-  --cv-control-height-sm: 2rem;
-  --cv-row-height: 3.5rem;
-  --cv-shadow-control: 0 1px 2px rgb(43 110 166 / 12%);
-  --cv-shadow-panel: 0 1px 2px rgb(74 55 40 / 3%);
-  --cv-shadow-popover: 0 12px 32px rgb(74 55 40 / 14%);
+  --cv-radius-dialog: 0.875rem;
+  --cv-control-height: 2.125rem;
+  --cv-control-height-sm: 1.875rem;
+  --cv-row-height: 3rem;
+  --cv-shadow-control: 0 1px 2px rgb(28 25 23 / 5%);
+  --cv-shadow-panel: 0 1px 2px rgb(28 25 23 / 4%), 0 4px 16px -10px rgb(28 25 23 / 7%);
+  --cv-shadow-popover: 0 12px 32px -8px rgb(28 25 23 / 15%);
   --cv-motion-fast: 150ms;
   --cv-z-overlay: 40;
   --cv-z-dialog: 50;
   --cv-z-popover: 60;
 }
 
-.cv-theme[data-theme='neutral'] {
-  --cv-canvas: #f8fafc;
-  --cv-warm: #f1f5f9;
-  --cv-border: #e2e8f0;
-  --cv-border-strong: #cbd5e1;
+.cv-theme[data-theme='paper'] {
+  --cv-canvas: #f7f4ee;
+  --cv-surface: #ffffff;
+  --cv-warm: #efeae1;
+  --cv-border: #e4ddd2;
+  --cv-border-strong: #d4c9b9;
+  --cv-foreground: #1c1917;
+  --cv-muted: #67605a;
+  --cv-overlay: rgb(28 25 23 / 28%);
+}
+
+.cv-theme[data-theme='studio'] {
+  --cv-canvas: #f8f9fb;
+  --cv-surface: #ffffff;
+  --cv-warm: #f1f4f8;
+  --cv-border: #e5e9f0;
+  --cv-border-strong: #d1d8e3;
   --cv-foreground: #1e293b;
-  --cv-muted: #526176;
-  --cv-overlay: rgb(15 23 42 / 30%);
+  --cv-muted: #64748b;
+  --cv-overlay: rgb(30 41 59 / 28%);
+}
+
+.cv-theme[data-theme='dusk'] {
+  --cv-canvas: #1b1e24;
+  --cv-surface: #232730;
+  --cv-warm: #2c313c;
+  --cv-border: #343a46;
+  --cv-border-strong: #454d5d;
+  --cv-foreground: #e7e5e4;
+  --cv-muted: #a1a1aa;
+  --cv-brand-soft: #2e2824;
+  --cv-brand-border: #4a3f37;
+  --cv-brand: #d8b49a;
+  --cv-accent-soft: #26344b;
+  --cv-accent-soft-hover: #2e3f5c;
+  --cv-accent-foreground: #a5c4f7;
+  --cv-accent-border: #3b4f70;
+  --cv-success-soft: #142c24;
+  --cv-success-border: #1f4d3d;
+  --cv-warning-soft: #2e2517;
+  --cv-warning-border: #4f3e21;
+  --cv-danger-soft: #311b1e;
+  --cv-danger-hover: #422227;
+  --cv-danger-border: #5e2c32;
+  --cv-overlay: rgb(10 12 16 / 55%);
+}
+
+.cv-theme[data-accent='terracotta'] {
+  --cv-brand-mark: #b54d2b;
+  --cv-accent: #b54d2b;
+  --cv-primary: #b54d2b;
+  --cv-primary-hover: #963d20;
+  --cv-accent-soft: #fdf1ec;
+  --cv-accent-soft-hover: #fae2d8;
+  --cv-accent-foreground: #963d20;
+  --cv-accent-border: #f2c4b3;
 }
 
 .cv-theme[data-accent='sage'] {
-  --cv-accent: #80b69a;
-  --cv-primary: #326c4f;
-  --cv-primary-hover: #27563f;
-  --cv-accent-soft: #eaf5ee;
-  --cv-accent-soft-hover: #dceee3;
-  --cv-accent-foreground: #326c4f;
-  --cv-accent-border: #bcddc8;
+  --cv-brand-mark: #1f6b52;
+  --cv-accent: #1f6b52;
+  --cv-primary: #1f6b52;
+  --cv-primary-hover: #185440;
+  --cv-accent-soft: #ecf7f2;
+  --cv-accent-soft-hover: #d7efe4;
+  --cv-accent-foreground: #185440;
+  --cv-accent-border: #a7dbc5;
 }
 
-.cv-theme[data-accent='plum'] {
-  --cv-accent: #b09acb;
-  --cv-primary: #72518e;
-  --cv-primary-hover: #5d4175;
-  --cv-accent-soft: #f4eef9;
-  --cv-accent-soft-hover: #e9ddf3;
-  --cv-accent-foreground: #72518e;
-  --cv-accent-border: #d9c6e9;
+.cv-theme[data-theme='dusk'][data-accent='terracotta'] {
+  --cv-accent-soft: #38231c;
+  --cv-accent-soft-hover: #472c23;
+  --cv-accent-foreground: #f2a98f;
+  --cv-accent-border: #61392c;
+}
+
+.cv-theme[data-theme='dusk'][data-accent='sage'] {
+  --cv-accent-soft: #1a3028;
+  --cv-accent-soft-hover: #213d33;
+  --cv-accent-foreground: #8ad6b9;
+  --cv-accent-border: #2c5244;
 }
 
 .cv-theme[data-density='compact'] {
-  --cv-control-height: 2rem;
-  --cv-control-height-sm: 1.75rem;
-  --cv-row-height: 2.75rem;
+  --cv-control-height: 1.875rem;
+  --cv-control-height-sm: 1.625rem;
+  --cv-row-height: 2.5rem;
 }

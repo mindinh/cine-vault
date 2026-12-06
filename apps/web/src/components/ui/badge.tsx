@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
+
 const styles = cva(
-  'inline-flex items-center gap-1 rounded-small border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap',
   {
     variants: {
       variant: {
@@ -17,6 +18,7 @@ const styles = cva(
     defaultVariants: { variant: 'cream' },
   },
 );
+
 export function Badge({
   className,
   variant,

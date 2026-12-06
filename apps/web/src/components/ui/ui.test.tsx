@@ -66,7 +66,7 @@ describe('UI foundation', () => {
 
   it('opens a themed dialog, names it, dismisses it with Escape and restores focus', async () => {
     render(
-      <ThemeProvider defaultTheme="neutral" defaultAccent="plum">
+      <ThemeProvider defaultTheme="studio" defaultAccent="terracotta">
         <Dialog
           title="Add a copy"
           description="Describe your copy"
@@ -79,7 +79,7 @@ describe('UI foundation', () => {
     const trigger = screen.getByRole('button', { name: 'Add copy' });
     await userEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Add a copy' });
-    expect(dialog.closest('[data-accent]')).toHaveAttribute('data-accent', 'plum');
+    expect(dialog.closest('[data-accent]')).toHaveAttribute('data-accent', 'terracotta');
     expect(within(dialog).getByRole('textbox', { name: 'Catalog number' })).toBeVisible();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -126,7 +126,7 @@ describe('UI foundation', () => {
       return (
         <Button
           onClick={() => {
-            setTheme('neutral');
+            setTheme('studio');
             setAccent('sage');
             setDensity('compact');
           }}
@@ -142,7 +142,7 @@ describe('UI foundation', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Customize' }));
     const theme = screen.getByRole('button', { name: 'Customize' }).closest('[data-theme]');
-    expect(theme).toHaveAttribute('data-theme', 'neutral');
+    expect(theme).toHaveAttribute('data-theme', 'studio');
     expect(theme).toHaveAttribute('data-accent', 'sage');
     expect(theme).toHaveAttribute('data-density', 'compact');
   });

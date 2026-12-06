@@ -3,7 +3,7 @@
 import { useId, useState, type ComponentProps } from 'react';
 import { Popover } from 'radix-ui';
 import { DayPicker, type DayPickerProps } from 'react-day-picker';
-import { CalendarDays, ChevronDown } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 import { cn } from '@/utils/cn';
 import { Button } from './button';
@@ -20,6 +20,7 @@ function parseDay(value?: string): Date | undefined {
     ? date
     : undefined;
 }
+
 function formatDay(date: Date) {
   return [
     String(date.getFullYear()).padStart(4, '0'),
@@ -78,17 +79,20 @@ export function DatePicker({
   const yesterday = today
     ? new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1, 12)
     : undefined;
+
   const outsideBounds = (date: Date) => {
     const day = formatDay(date);
     return Boolean((minDay && day < formatDay(minDay)) || (maxDay && day > formatDay(maxDay)));
   };
-  const choose = (date: Date) => {
-    if (outsideBounds(date)) return;
+
+  const choose = (date?: Date) => {
+    if (!date || outsideBounds(date)) return;
     onValueChange(formatDay(date));
     setOpen(false);
   };
+
   const descriptions =
-    [triggerProps?.['aria-describedby'], hint && fieldId + '-hint', error && fieldId + '-error']
+    [triggerProps?.['aria-describedby'], hint && `${fieldId}-hint`, error && `${fieldId}-error`]
       .filter(Boolean)
       .join(' ') || undefined;
 
@@ -119,31 +123,39 @@ export function DatePicker({
             aria-invalid={error ? true : triggerProps?.['aria-invalid']}
             aria-describedby={descriptions}
             className={cn(
-              'cv-control flex h-control w-full items-center justify-between gap-3 rounded-control border border-border bg-surface px-3 text-sm text-foreground hover:border-border-strong aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-45',
+              'cv-control flex h-control w-full items-center justify-between gap-2.5 rounded-control border border-border bg-surface px-3 text-sm text-foreground transition-all hover:border-border-strong aria-invalid:border-danger disabled:cursor-not-allowed disabled:opacity-45',
+              open && 'border-primary/50 ring-2 ring-primary/10',
               triggerProps?.className,
             )}
           >
             <span className="flex items-center gap-2">
-              <CalendarDays aria-hidden="true" className="size-4 text-muted" />
-              <span className={selected ? 'font-mono text-xs' : 'text-muted'}>
+              <CalendarDays aria-hidden="true" className="size-3.5 text-muted" />
+              <span className={selected ? 'font-mono text-xs tabular-nums' : 'text-xs text-muted'}>
                 {selected ? value : placeholder}
               </span>
             </span>
-            <ChevronDown aria-hidden="true" className="size-4 text-muted" />
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                'size-3.5 text-muted transition-transform duration-150',
+                open && 'rotate-180',
+              )}
+            />
           </button>
         </Popover.Trigger>
         <Popover.Portal container={portalContainer ?? undefined}>
           <Popover.Content
-            aria-label={label + ' calendar'}
+            aria-label={`${label} calendar`}
             align="start"
             sideOffset={6}
             collisionPadding={12}
-            className="cv-popover max-w-[calc(100vw-1.5rem)] rounded-panel border border-border bg-surface p-3 text-foreground shadow-popover outline-none"
+            className="cv-popover w-auto max-w-[calc(100vw-1.5rem)] rounded-panel border border-border bg-surface p-2.5 text-foreground shadow-popover outline-none"
           >
             <DayPicker
               className="cv-calendar"
               mode="single"
               required
+              showOutsideDays
               selected={selected}
               onSelect={(date) => choose(date)}
               month={month}
@@ -153,11 +165,21 @@ export function DatePicker({
               navLayout="around"
               autoFocus
               disabled={outsideBounds}
+              components={{
+                Chevron: ({ orientation }) =>
+                  orientation === 'left' ? (
+                    <ChevronLeft className="size-3.5" />
+                  ) : (
+                    <ChevronRight className="size-3.5" />
+                  ),
+              }}
             />
-            <div className="mt-2 flex items-center gap-1 border-t border-border pt-2">
+            <div className="mt-2 flex items-center gap-1 border-t border-border/80 pt-2">
               <Button
                 size="sm"
+                shape="pill"
                 variant="soft"
+                className="h-7 px-2.5 text-[11px]"
                 disabled={!today || outsideBounds(today)}
                 onClick={() => today && choose(today)}
               >
@@ -165,15 +187,18 @@ export function DatePicker({
               </Button>
               <Button
                 size="sm"
+                shape="pill"
                 variant="ghost"
+                className="h-7 px-2.5 text-[11px]"
                 disabled={!yesterday || outsideBounds(yesterday)}
                 onClick={() => yesterday && choose(yesterday)}
               >
                 Yesterday
               </Button>
               <Button
-                className="ml-auto"
+                className="ml-auto h-7 px-2.5 text-[11px]"
                 size="sm"
+                shape="pill"
                 variant="ghost"
                 disabled={required || !value}
                 onClick={() => {
@@ -188,12 +213,12 @@ export function DatePicker({
         </Popover.Portal>
       </Popover.Root>
       {hint && (
-        <p id={fieldId + '-hint'} className="mt-1.5 text-xs text-muted">
+        <p id={`${fieldId}-hint`} className="mt-1.5 text-xs text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={fieldId + '-error'} className="mt-1.5 text-xs text-danger">
+        <p id={`${fieldId}-error`} className="mt-1.5 text-xs text-danger">
           {error}
         </p>
       )}

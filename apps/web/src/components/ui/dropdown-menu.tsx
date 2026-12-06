@@ -1,15 +1,19 @@
 'use client';
-import type { ReactElement } from 'react';
+
+import type { ReactElement, ReactNode } from 'react';
 import { DropdownMenu as Primitive } from 'radix-ui';
 import { useTheme } from '@/components/theme-provider';
 import { cn } from '@/utils/cn';
+
 export interface MenuItem {
   id: string;
   label: string;
+  icon?: ReactNode;
   onSelect: () => void;
   disabled?: boolean;
   destructive?: boolean;
 }
+
 export function DropdownMenu({
   trigger,
   items,
@@ -27,10 +31,10 @@ export function DropdownMenu({
         <Primitive.Content
           align="end"
           sideOffset={6}
-          className="cv-popover min-w-44 rounded-panel border border-border bg-surface p-1 text-foreground shadow-popover"
+          className="cv-popover min-w-48 rounded-panel border border-border bg-surface p-1.5 text-foreground shadow-popover"
         >
           {label && (
-            <Primitive.Label className="px-3 py-2 text-xs font-medium text-muted">
+            <Primitive.Label className="px-3 py-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">
               {label}
             </Primitive.Label>
           )}
@@ -40,11 +44,12 @@ export function DropdownMenu({
               disabled={item.disabled}
               onSelect={item.onSelect}
               className={cn(
-                'cursor-default rounded-small px-3 py-2 text-sm outline-none data-[highlighted]:bg-warm data-[disabled]:opacity-40',
+                'flex cursor-default items-center gap-2 rounded-small px-3 py-2 text-sm outline-none data-[highlighted]:bg-warm data-[disabled]:opacity-40',
                 item.destructive && 'text-danger data-[highlighted]:bg-danger-soft',
               )}
             >
-              {item.label}
+              {item.icon}
+              <span>{item.label}</span>
             </Primitive.Item>
           ))}
         </Primitive.Content>

@@ -1,3 +1,3 @@
-export type Theme = 'warm' | 'neutral';
-export type Accent = 'blue' | 'sage' | 'plum';
+export type Theme = 'paper' | 'studio' | 'dusk';
+export type Accent = 'indigo' | 'terracotta' | 'sage';
 export type Density = 'comfortable' | 'compact';

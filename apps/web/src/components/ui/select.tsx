@@ -31,7 +31,7 @@ export function Select({
   const { portalContainer } = useTheme();
   return (
     <div className={className}>
-      <Label htmlFor={fieldId}>{label}</Label>
+      {label && <Label htmlFor={fieldId}>{label}</Label>}
       <Primitive.Root {...props}>
         <Primitive.Trigger
           {...triggerProps}

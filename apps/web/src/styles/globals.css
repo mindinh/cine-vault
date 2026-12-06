@@ -34,6 +34,7 @@
   --color-danger-border: var(--cv-danger-border);
   --color-overlay: var(--cv-overlay);
   --font-sans: var(--cv-font-sans);
+  --font-display: var(--cv-font-display);
   --font-mono: var(--cv-font-mono);
   --spacing: var(--cv-space-unit);
   --spacing-control: var(--cv-control-height);
@@ -63,6 +64,14 @@
   textarea {
     font: inherit;
   }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--cv-border-strong) transparent;
@@ -74,10 +83,13 @@
 }
 
 @layer components {
+  .cv-theme {
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
   .cv-control:focus-visible,
   .cv-theme a:focus-visible {
     outline: 2px solid var(--cv-primary);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
   .cv-control {
     transition-duration: var(--cv-motion-fast);
@@ -94,23 +106,84 @@
   .cv-calendar {
     --rdp-accent-color: var(--cv-primary);
     --rdp-accent-background-color: var(--cv-accent-soft);
-    --rdp-day-height: 2.25rem;
-    --rdp-day-width: 2.25rem;
-    --rdp-day_button-height: 2rem;
-    --rdp-day_button-width: 2rem;
-    --rdp-day_button-border-radius: var(--cv-radius-control);
-    --rdp-today-color: var(--cv-primary);
+    --rdp-day-height: 2rem;
+    --rdp-day-width: 2rem;
+    --rdp-day_button-height: 1.875rem;
+    --rdp-day_button-width: 1.875rem;
+    --rdp-day_button-border-radius: 9999px;
+    --rdp-nav-height: 1.875rem;
+    --rdp-nav_button-height: 1.625rem;
+    --rdp-nav_button-width: 1.625rem;
+    --rdp-today-color: var(--cv-accent-foreground);
     --rdp-selected-font: inherit;
     margin: 0;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
+  }
+  .cv-calendar .rdp-month_caption {
+    height: 1.875rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .cv-calendar .rdp-button_previous,
+  .cv-calendar .rdp-button_next {
+    width: 1.625rem;
+    height: 1.625rem;
+    min-width: 1.625rem;
+    min-height: 1.625rem;
+    padding: 0;
+    top: 0.125rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid var(--cv-border);
+    background: var(--cv-surface);
+    color: var(--cv-muted);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+  .cv-calendar .rdp-button_previous:hover,
+  .cv-calendar .rdp-button_next:hover {
+    background: var(--cv-warm);
+    color: var(--cv-foreground);
+  }
+  .cv-calendar .rdp-outside {
+    opacity: 0.4;
+  }
+  .cv-calendar .rdp-disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+  .cv-calendar .rdp-weekday {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--cv-muted);
+    padding-bottom: 0.25rem;
+  }
+  .cv-calendar .rdp-day_button {
+    font-size: 0.75rem;
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+  .cv-calendar .rdp-day:not(.rdp-selected):not(.rdp-disabled) .rdp-day_button:hover {
+    background: var(--cv-warm);
+  }
+  .cv-calendar .rdp-today:not(.rdp-selected) .rdp-day_button {
+    background: var(--cv-accent-soft);
+    color: var(--cv-accent-foreground);
+    font-weight: 600;
   }
   .cv-calendar .rdp-selected .rdp-day_button {
     background: var(--cv-primary);
     color: var(--cv-primary-foreground);
+    font-weight: 600;
   }
   .cv-calendar button:focus-visible {
-    outline: 2px solid var(--cv-primary);
-    outline-offset: 2px;
+    outline: 2px solid color-mix(in srgb, var(--cv-primary) 45%, transparent);
+    outline-offset: 1px;
   }
 }
 
