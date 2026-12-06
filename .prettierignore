@@ -1,0 +1,12 @@
+node_modules/
+.next/
+docs/mockup/
+apps/web/next-env.d.ts
+playwright-report/
+test-results/
+dist/
+coverage/
+pnpm-lock.yaml
+docs/REQUIREMENTS.md
+docs/DESIGN.md
+apps/api/src/generated/

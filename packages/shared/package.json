@@ -1,0 +1,6 @@
+{
+  "name": "@cine-vault/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Reserved for transport types and enums; no Prisma models or runtime exports yet."
+}

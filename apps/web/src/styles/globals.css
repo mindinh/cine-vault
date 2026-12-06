@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'react-day-picker/style.css' layer(components);
+@import '../theme/tokens.css';
+
+@theme inline {
+  --color-canvas: var(--cv-canvas);
+  --color-surface: var(--cv-surface);
+  --color-warm: var(--cv-warm);
+  --color-border: var(--cv-border);
+  --color-border-strong: var(--cv-border-strong);
+  --color-foreground: var(--cv-foreground);
+  --color-muted: var(--cv-muted);
+  --color-brand: var(--cv-brand);
+  --color-brand-soft: var(--cv-brand-soft);
+  --color-brand-border: var(--cv-brand-border);
+  --color-accent: var(--cv-accent);
+  --color-primary: var(--cv-primary);
+  --color-primary-hover: var(--cv-primary-hover);
+  --color-primary-foreground: var(--cv-primary-foreground);
+  --color-accent-soft: var(--cv-accent-soft);
+  --color-accent-soft-hover: var(--cv-accent-soft-hover);
+  --color-accent-foreground: var(--cv-accent-foreground);
+  --color-accent-border: var(--cv-accent-border);
+  --color-success: var(--cv-success);
+  --color-success-soft: var(--cv-success-soft);
+  --color-success-border: var(--cv-success-border);
+  --color-warning: var(--cv-warning);
+  --color-warning-soft: var(--cv-warning-soft);
+  --color-warning-border: var(--cv-warning-border);
+  --color-danger: var(--cv-danger);
+  --color-danger-soft: var(--cv-danger-soft);
+  --color-danger-hover: var(--cv-danger-hover);
+  --color-danger-border: var(--cv-danger-border);
+  --color-overlay: var(--cv-overlay);
+  --font-sans: var(--cv-font-sans);
+  --font-mono: var(--cv-font-mono);
+  --spacing: var(--cv-space-unit);
+  --spacing-control: var(--cv-control-height);
+  --spacing-control-sm: var(--cv-control-height-sm);
+  --spacing-row: var(--cv-row-height);
+  --radius-small: var(--cv-radius-small);
+  --radius-control: var(--cv-radius-control);
+  --radius-panel: var(--cv-radius-panel);
+  --radius-dialog: var(--cv-radius-dialog);
+  --shadow-control: var(--cv-shadow-control);
+  --shadow-panel: var(--cv-shadow-panel);
+  --shadow-popover: var(--cv-shadow-popover);
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--cv-canvas);
+  }
+  button:not(:disabled),
+  [role='combobox']:not(:disabled),
+  [role='checkbox']:not(:disabled) {
+    cursor: pointer;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--cv-border-strong) transparent;
+  }
+  ::selection {
+    background: var(--cv-accent-soft-hover);
+    color: var(--cv-foreground);
+  }
+}
+
+@layer components {
+  .cv-control:focus-visible,
+  .cv-theme a:focus-visible {
+    outline: 2px solid var(--cv-primary);
+    outline-offset: 3px;
+  }
+  .cv-control {
+    transition-duration: var(--cv-motion-fast);
+  }
+  .cv-overlay {
+    z-index: var(--cv-z-overlay);
+  }
+  .cv-dialog {
+    z-index: var(--cv-z-dialog);
+  }
+  .cv-popover {
+    z-index: var(--cv-z-popover);
+  }
+  .cv-calendar {
+    --rdp-accent-color: var(--cv-primary);
+    --rdp-accent-background-color: var(--cv-accent-soft);
+    --rdp-day-height: 2.25rem;
+    --rdp-day-width: 2.25rem;
+    --rdp-day_button-height: 2rem;
+    --rdp-day_button-width: 2rem;
+    --rdp-day_button-border-radius: var(--cv-radius-control);
+    --rdp-today-color: var(--cv-primary);
+    --rdp-selected-font: inherit;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  .cv-calendar .rdp-selected .rdp-day_button {
+    background: var(--cv-primary);
+    color: var(--cv-primary-foreground);
+  }
+  .cv-calendar button:focus-visible {
+    outline: 2px solid var(--cv-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-theme *,
+  .cv-theme *::before,
+  .cv-theme *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

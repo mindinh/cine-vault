@@ -1,0 +1,87 @@
+/* Foundation palette is private to the theme. Components consume semantic roles. */
+:root,
+.cv-theme {
+  --cv-canvas: #fdfbf7;
+  --cv-surface: #ffffff;
+  --cv-warm: #f6f0e8;
+  --cv-border: #eae0d5;
+  --cv-border-strong: #dcd0c0;
+  --cv-foreground: #4a3728;
+  --cv-muted: #7a6250;
+  --cv-brand-mark: #9a6f4f;
+  --cv-brand: #7a563c;
+  --cv-brand-soft: #f3e9de;
+  --cv-brand-border: #e4d3bf;
+  --cv-accent: #5aa9e6;
+  --cv-primary: #2b6ea6;
+  --cv-primary-hover: #235c8b;
+  --cv-primary-foreground: #ffffff;
+  --cv-accent-soft: #eaf5fd;
+  --cv-accent-soft-hover: #dceefb;
+  --cv-accent-foreground: #2b6ea6;
+  --cv-accent-border: #b8dcf7;
+  --cv-success: #2e7d4f;
+  --cv-success-soft: #e7f6ec;
+  --cv-success-border: #c5e8d0;
+  --cv-warning: #945414;
+  --cv-warning-soft: #fef5e6;
+  --cv-warning-border: #f5dcb1;
+  --cv-danger: #b53126;
+  --cv-danger-soft: #fdecec;
+  --cv-danger-hover: #fadada;
+  --cv-danger-border: #f5c6c6;
+  --cv-overlay: rgb(74 55 40 / 30%);
+  --cv-font-sans: Arial, Helvetica, sans-serif;
+  --cv-font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --cv-space-unit: 0.25rem;
+  --cv-radius-small: 0.375rem;
+  --cv-radius-control: 0.5rem;
+  --cv-radius-panel: 0.75rem;
+  --cv-radius-dialog: 1rem;
+  --cv-control-height: 2.25rem;
+  --cv-control-height-sm: 2rem;
+  --cv-row-height: 3.5rem;
+  --cv-shadow-control: 0 1px 2px rgb(43 110 166 / 12%);
+  --cv-shadow-panel: 0 1px 2px rgb(74 55 40 / 3%);
+  --cv-shadow-popover: 0 12px 32px rgb(74 55 40 / 14%);
+  --cv-motion-fast: 150ms;
+  --cv-z-overlay: 40;
+  --cv-z-dialog: 50;
+  --cv-z-popover: 60;
+}
+
+.cv-theme[data-theme='neutral'] {
+  --cv-canvas: #f8fafc;
+  --cv-warm: #f1f5f9;
+  --cv-border: #e2e8f0;
+  --cv-border-strong: #cbd5e1;
+  --cv-foreground: #1e293b;
+  --cv-muted: #526176;
+  --cv-overlay: rgb(15 23 42 / 30%);
+}
+
+.cv-theme[data-accent='sage'] {
+  --cv-accent: #80b69a;
+  --cv-primary: #326c4f;
+  --cv-primary-hover: #27563f;
+  --cv-accent-soft: #eaf5ee;
+  --cv-accent-soft-hover: #dceee3;
+  --cv-accent-foreground: #326c4f;
+  --cv-accent-border: #bcddc8;
+}
+
+.cv-theme[data-accent='plum'] {
+  --cv-accent: #b09acb;
+  --cv-primary: #72518e;
+  --cv-primary-hover: #5d4175;
+  --cv-accent-soft: #f4eef9;
+  --cv-accent-soft-hover: #e9ddf3;
+  --cv-accent-foreground: #72518e;
+  --cv-accent-border: #d9c6e9;
+}
+
+.cv-theme[data-density='compact'] {
+  --cv-control-height: 2rem;
+  --cv-control-height-sm: 1.75rem;
+  --cv-row-height: 2.75rem;
+}

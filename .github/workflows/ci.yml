@@ -1,0 +1,27 @@
+name: Foundation checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build:web
+      - run: pnpm build:api
+      - run: pnpm db:validate
+        env:
+          DATABASE_URL: postgresql://scaffold:scaffold@localhost:5432/scaffold
+      # Database integration tests will need a disposable database once persistence exists.

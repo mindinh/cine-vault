@@ -1,0 +1,49 @@
+{
+  "name": "cine-vault",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24.13.0 <25",
+    "pnpm": ">=10.34.9 <11"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names WEB,API --prefix-colors cyan,green \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "pnpm --filter @cine-vault/web dev",
+    "dev:api": "pnpm --filter @cine-vault/api dev",
+    "build": "pnpm build:web",
+    "lint": "eslint . --no-error-on-unmatched-pattern",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm --filter @cine-vault/web --filter @cine-vault/api typecheck",
+    "test": "pnpm -r test",
+    "test:integration": "pnpm --filter @cine-vault/api test:integration",
+    "check:setup": "node scripts/check-setup.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm check:setup && pnpm typecheck && pnpm test && pnpm test:integration",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:validate": "pnpm --filter @cine-vault/api db:validate",
+    "db:generate": "pnpm --filter @cine-vault/api db:generate",
+    "db:migrate": "pnpm --filter @cine-vault/api db:migrate",
+    "db:deploy": "pnpm --filter @cine-vault/api db:deploy",
+    "db:studio": "pnpm --filter @cine-vault/api db:studio",
+    "build:web": "pnpm --filter @cine-vault/web build",
+    "build:api": "pnpm --filter @cine-vault/api build",
+    "typecheck:api": "pnpm --filter @cine-vault/api typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "concurrently": "10.0.7",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
+    "pnpm": "10.34.9",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "7.3.8"
+  }
+}
