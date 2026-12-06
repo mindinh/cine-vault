@@ -1,4 +1,13 @@
 {
   "movieValidated": "Movie payload is valid.",
-  "movieNotFound": "Movie \"{slug}\" was not found."
+  "movieNotFound": "Movie \"{slug}\" was not found.",
+  "copyNotFound": "Movie copy \"{id}\" was not found.",
+  "purchaseNotFound": "Purchase batch \"{id}\" was not found.",
+  "watchlistNotFound": "Watchlist item \"{id}\" was not found.",
+  "collectionNotFound": "Collection \"{id}\" was not found.",
+  "collectionDuplicate": "Collection \"{name}\" already exists.",
+  "invalidImportFile": "Could not read this Excel workbook. Please upload a valid .xlsx file.",
+  "tmdbNotConfigured": "TMDB API token is not configured on the server.",
+  "forbiddenAdmin": "Admin permission is required for this action.",
+  "accountBanned": "Your account has been suspended."
 }

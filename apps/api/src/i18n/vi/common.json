@@ -1,4 +1,13 @@
 {
   "movieValidated": "Dữ liệu phim hợp lệ.",
-  "movieNotFound": "Không tìm thấy phim \"{slug}\"."
+  "movieNotFound": "Không tìm thấy phim \"{slug}\".",
+  "copyNotFound": "Không tìm thấy bản lưu trữ \"{id}\".",
+  "purchaseNotFound": "Không tìm thấy lô mua \"{id}\".",
+  "watchlistNotFound": "Không tìm thấy mục watchlist \"{id}\".",
+  "collectionNotFound": "Không tìm thấy bộ sưu tập \"{id}\".",
+  "collectionDuplicate": "Bộ sưu tập \"{name}\" đã tồn tại.",
+  "invalidImportFile": "Không thể đọc tệp Excel này. Vui lòng chọn tệp .xlsx hợp lệ.",
+  "tmdbNotConfigured": "Máy chủ chưa cấu hình TMDB API token.",
+  "forbiddenAdmin": "Bạn cần quyền quản trị (Admin) để thực hiện thao tác này.",
+  "accountBanned": "Tài khoản của bạn đã bị tạm khóa."
 }
