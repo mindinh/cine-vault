@@ -14,4 +14,9 @@ export class HealthController {
   getVersion() {
     return this.healthService.getVersion();
   }
+
+  @Get('db')
+  getDatabaseHealth() {
+    return this.healthService.getDatabaseStatus();
+  }
 }
