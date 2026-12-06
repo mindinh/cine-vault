@@ -40,6 +40,13 @@ export class ParseImportDto {
   headerRow?: number;
 
   @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: i18nValidationMessage('validation.isInt') })
+  @Min(1)
+  @Max(5000)
+  sampleLimit?: number;
+
+  @IsOptional()
   @IsObject()
   mapping?: ImportMapping;
 

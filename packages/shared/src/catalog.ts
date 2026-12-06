@@ -109,6 +109,7 @@ export interface ImportInspectResponseDto {
   sheetNames: string[];
   activeSheet: string;
   detectedHeaderRow: number;
+  totalDataRows: number;
   headers: string[];
   sampleRows: Array<Record<string, string>>;
 }
@@ -152,6 +153,8 @@ export interface ParseImportResponseDto {
   headers: string[];
   suggestedMapping: ImportMapping;
   appliedConfig: ImportPresetConfig;
+  totalSheetRows: number;
+  truncated: boolean;
   totalRows: number;
   rows: ImportPreviewRowDto[];
 }

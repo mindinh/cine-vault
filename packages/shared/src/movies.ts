@@ -77,6 +77,11 @@ export interface TmdbBatchMatchRowResultDto {
   candidates: TmdbCandidateDto[];
 }
 
+export interface TmdbBatchMatchResponseDto {
+  results: TmdbBatchMatchRowResultDto[];
+  tmdbRequestsCount: number;
+}
+
 export interface PaginatedResponse<T> {
   items: T[];
   page: number;

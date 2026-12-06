@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type {
   ImportColumnKey,
   ImportInspectResponseDto,
@@ -52,7 +53,8 @@ const HEADER_ALIASES: Record<ImportColumnKey, string[]> = {
   notes: ['notes', 'note', 'ghi chu', 'comment'],
 };
 
-const MAX_IMPORT_ROWS = 2000;
+const MAX_IMPORT_ROWS = 5000;
+const BULK_INSERT_CHUNK_SIZE = 500;
 
 function cellToString(value: ExcelJS.CellValue): string {
   if (value === null || value === undefined) return '';
@@ -101,7 +103,6 @@ function detectMapping(headers: string[], override?: ImportMapping): ImportMappi
     }
   });
 
-  // Fallback: if no title column detected and there is at least one column, use the first non-empty column
   if (!mapping.title && headers.length > 0) {
     mapping.title = headers[0];
   }
@@ -121,7 +122,6 @@ function detectHeaderRowIndex(worksheet: ExcelJS.Worksheet): number {
       return r;
     }
   }
-  // Single-column sheet fallback
   for (let r = 1; r <= limit; r += 1) {
     const row = worksheet.getRow(r);
     let nonEmpty = 0;
@@ -218,18 +218,27 @@ export class ImportsService {
     }
 
     const sampleRows: Array<Record<string, string>> = [];
-    const maxSampleRow = Math.min(worksheet.actualRowCount, detectedHeaderRow + 8);
-    for (let r = detectedHeaderRow + 1; r <= maxSampleRow; r += 1) {
+    let totalDataRows = 0;
+    const maxSheetRow = worksheet.rowCount;
+
+    for (let r = detectedHeaderRow + 1; r <= maxSheetRow; r += 1) {
       const row = worksheet.getRow(r);
-      const record: Record<string, string> = {};
       let hasValue = false;
+      const record: Record<string, string> = {};
+
       for (const col of headerColumns) {
         const val = cellToString(row.getCell(col.colIndex).value);
         if (val) hasValue = true;
-        record[col.label] = val;
+        if (sampleRows.length < 8) {
+          record[col.label] = val;
+        }
       }
+
       if (hasValue) {
-        sampleRows.push(record);
+        totalDataRows += 1;
+        if (sampleRows.length < 8) {
+          sampleRows.push(record);
+        }
       }
     }
 
@@ -238,6 +247,7 @@ export class ImportsService {
       sheetNames,
       activeSheet: worksheet.name,
       detectedHeaderRow,
+      totalDataRows,
       headers: headerColumns.map((h) => h.label),
       sampleRows,
     };
@@ -257,11 +267,6 @@ export class ImportsService {
     }
 
     const headers = headerColumns.map((h) => h.label);
-    const colIndexByHeader = new Map<string, number>();
-    for (const h of headerColumns) {
-      colIndexByHeader.set(h.label, h.colIndex);
-    }
-
     const effectiveMappingInput = dto.mapping ?? dto.pipelineConfig?.mapping;
     const suggestedMapping = detectMapping(headers, effectiveMappingInput);
 
@@ -307,6 +312,17 @@ export class ImportsService {
       }),
     ]);
 
+    const existingMoviesByNormTitle = new Map<
+      string,
+      Array<{ id: string; title: string; releaseYear: number | null }>
+    >();
+    for (const m of existingMovies) {
+      const norm = normalizeSearchText(m.title);
+      const list = existingMoviesByNormTitle.get(norm) ?? [];
+      list.push({ id: m.id, title: m.title, releaseYear: m.releaseYear });
+      existingMoviesByNormTitle.set(norm, list);
+    }
+
     const existingCatalogSet = new Set(
       existingCopies
         .map((c) => c.catalogNumber?.trim().toUpperCase())
@@ -314,9 +330,13 @@ export class ImportsService {
     );
 
     const parsedRows: ImportPreviewRowDto[] = [];
-    const maxRow = Math.min(worksheet.actualRowCount, headerRowNumber + MAX_IMPORT_ROWS);
+    const totalWorksheetRowCount = worksheet.rowCount;
+    const parseLimit = dto.sampleLimit
+      ? Math.min(dto.sampleLimit, MAX_IMPORT_ROWS)
+      : MAX_IMPORT_ROWS;
+    let totalSheetRows = 0;
 
-    for (let r = headerRowNumber + 1; r <= maxRow; r += 1) {
+    for (let r = headerRowNumber + 1; r <= totalWorksheetRowCount; r += 1) {
       const row = worksheet.getRow(r);
       const rawCells: Record<string, string> = {};
       let hasAnyValue = false;
@@ -324,10 +344,18 @@ export class ImportsService {
       for (const h of headerColumns) {
         const val = cellToString(row.getCell(h.colIndex).value);
         if (val) hasAnyValue = true;
-        rawCells[h.label] = val;
+        if (parsedRows.length < parseLimit) {
+          rawCells[h.label] = val;
+        }
       }
 
       if (!hasAnyValue) {
+        continue;
+      }
+
+      totalSheetRows += 1;
+
+      if (parsedRows.length >= parseLimit) {
         continue;
       }
 
@@ -348,19 +376,23 @@ export class ImportsService {
       let matchedMovieTitle: string | null = null;
       if (out.title) {
         const normTitle = normalizeSearchText(out.title);
-        const normVi = out.vietnameseTitle ? normalizeSearchText(out.vietnameseTitle) : null;
-        const match = existingMovies.find((m) => {
-          const mNorm = normalizeSearchText(m.title);
-          const sameName =
-            mNorm === normTitle ||
-            m.normalizedSearchText.includes(normTitle) ||
-            (normVi ? m.normalizedSearchText.includes(normVi) : false);
-          if (!sameName) return false;
-          if (out.releaseYear && m.releaseYear) {
-            return m.releaseYear === out.releaseYear;
+        const exactCandidates = existingMoviesByNormTitle.get(normTitle) ?? [];
+        let match = exactCandidates.find((m) =>
+          out.releaseYear && m.releaseYear ? m.releaseYear === out.releaseYear : true,
+        );
+        if (!match) {
+          const normVi = out.vietnameseTitle ? normalizeSearchText(out.vietnameseTitle) : null;
+          const fallback = existingMovies.find((m) => {
+            const sameName =
+              m.normalizedSearchText.includes(normTitle) ||
+              (normVi ? m.normalizedSearchText.includes(normVi) : false);
+            if (!sameName) return false;
+            return out.releaseYear && m.releaseYear ? m.releaseYear === out.releaseYear : true;
+          });
+          if (fallback) {
+            match = { id: fallback.id, title: fallback.title, releaseYear: fallback.releaseYear };
           }
-          return true;
-        });
+        }
         if (match) {
           matchedMovieId = match.id;
           matchedMovieTitle = match.title;
@@ -402,6 +434,8 @@ export class ImportsService {
       headers,
       suggestedMapping,
       appliedConfig,
+      totalSheetRows,
+      truncated: totalSheetRows > MAX_IMPORT_ROWS,
       totalRows: parsedRows.length,
       rows: parsedRows,
     };
@@ -471,177 +505,260 @@ export class ImportsService {
   async confirmImport(ownerId: string, dto: ConfirmImportDto) {
     const prisma = this.requirePrisma();
     const validRows = dto.rows.filter((r) => Boolean(r.title?.trim()));
-    const skippedRows = dto.rows.length - validRows.length;
+    const skippedRows = dto.skippedRowsCount ?? dto.rows.length - validRows.length;
 
     const computedTotalPrice =
       dto.totalPrice ?? validRows.reduce((sum, r) => sum + (r.price ?? 0), 0);
 
-    return prisma.$transaction(async (tx) => {
-      const batch = await tx.purchaseBatch.create({
-        data: {
-          ownerId,
-          title: dto.batchTitle,
-          vendor: dto.vendor || null,
-          purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : new Date(),
-          totalPrice: computedTotalPrice > 0 ? computedTotalPrice : null,
-          notes: `Imported from ${dto.fileName}`,
-        },
-      });
+    // Pre-load existing movies once outside the transaction for fast in-memory matching
+    const existingMovies = await prisma.movie.findMany({
+      select: {
+        id: true,
+        ownerId: true,
+        title: true,
+        originalTitle: true,
+        vietnameseTitle: true,
+        releaseYear: true,
+        normalizedSearchText: true,
+        overview: true,
+        genres: true,
+        runtimeMinutes: true,
+        tmdbId: true,
+        imdbId: true,
+        posterUrl: true,
+        backdropUrl: true,
+        tmdbRating: true,
+        director: true,
+        cast: true,
+        enrichedAt: true,
+      },
+    });
 
-      let createdMovies = 0;
-      let createdCopies = 0;
+    type ExistingMovieRecord = (typeof existingMovies)[number];
+    const byId = new Map<string, ExistingMovieRecord>();
+    const byTmdbId = new Map<number, string>();
+    const byNormTitleYear = new Map<string, string>();
+    const byNormTitle = new Map<string, string>();
 
-      for (const row of validRows) {
-        let movieId = row.matchedMovieId || null;
-
-        if (movieId) {
-          const exists = await tx.movie.findUnique({
-            where: { id: movieId },
-            select: { id: true },
-          });
-          if (!exists) {
-            movieId = null;
-          }
+    for (const m of existingMovies) {
+      byId.set(m.id, m);
+      if (m.ownerId === ownerId && m.tmdbId) {
+        byTmdbId.set(m.tmdbId, m.id);
+      }
+      const norm = normalizeSearchText(m.title);
+      if (norm) {
+        if (m.releaseYear) {
+          byNormTitleYear.set(`${norm}::${m.releaseYear}`, m.id);
         }
-
-        // Deduplicate by (ownerId, tmdbId) when TMDB enrichment identified a match
-        if (!movieId && row.tmdbId) {
-          const byTmdb = await tx.movie.findFirst({
-            where: { ownerId, tmdbId: row.tmdbId },
-            select: { id: true },
-          });
-          if (byTmdb) {
-            movieId = byTmdb.id;
-          }
+        if (!byNormTitle.has(norm)) {
+          byNormTitle.set(norm, m.id);
         }
+      }
+    }
 
-        // Deduplicate by normalized title + releaseYear
-        if (!movieId) {
-          const normTitle = normalizeSearchText(row.title);
-          const candidate = await tx.movie.findFirst({
-            where: {
-              normalizedSearchText: { contains: normTitle, mode: 'insensitive' },
-              ...(row.releaseYear ? { releaseYear: row.releaseYear } : {}),
-            },
-            select: { id: true },
-          });
-          if (candidate) {
-            movieId = candidate.id;
-          }
-        }
+    const moviesToCreate: Prisma.MovieCreateManyInput[] = [];
+    const backfillUpdates = new Map<string, Prisma.MovieUpdateInput>();
+    const copiesToCreate: Prisma.MovieCopyCreateManyInput[] = [];
 
-        if (movieId) {
-          // Backfill empty TMDB fields only (overwrite: false semantics)
-          if (row.tmdbId || row.posterUrl || row.overview) {
-            const existingMovie = await tx.movie.findUnique({ where: { id: movieId } });
-            if (existingMovie) {
-              const nextOriginal = existingMovie.originalTitle || row.originalTitle || null;
-              const nextVi = existingMovie.vietnameseTitle || row.vietnameseTitle || null;
-              const searchable = [existingMovie.title, nextOriginal, nextVi]
-                .filter(Boolean)
-                .join(' ');
+    // Resolve batchId upfront if continuing an existing chunked import, or generate one
+    const batchId = dto.existingBatchId ?? randomUUID();
 
-              await tx.movie.update({
-                where: { id: movieId },
-                data: {
-                  originalTitle: nextOriginal,
-                  vietnameseTitle: nextVi,
-                  releaseYear: existingMovie.releaseYear ?? row.releaseYear ?? null,
-                  overview: existingMovie.overview || row.overview || null,
-                  genres:
-                    existingMovie.genres.length > 0 ? existingMovie.genres : (row.genres ?? []),
-                  runtimeMinutes: existingMovie.runtimeMinutes ?? row.runtimeMinutes ?? null,
-                  tmdbId: existingMovie.tmdbId ?? row.tmdbId ?? null,
-                  imdbId: existingMovie.imdbId || row.imdbId || null,
-                  posterUrl: existingMovie.posterUrl || row.posterUrl || null,
-                  backdropUrl: existingMovie.backdropUrl || row.backdropUrl || null,
-                  tmdbRating: existingMovie.tmdbRating ?? row.tmdbRating ?? null,
-                  director: existingMovie.director || row.director || null,
-                  cast: existingMovie.cast.length > 0 ? existingMovie.cast : (row.cast ?? []),
-                  enrichedAt: existingMovie.enrichedAt ?? (row.tmdbId ? new Date() : null),
-                  normalizedSearchText: normalizeSearchText(searchable),
-                },
-              });
-            }
-          }
-        } else {
-          const searchable = [row.title, row.originalTitle, row.vietnameseTitle]
-            .filter(Boolean)
-            .join(' ');
-          const movie = await tx.movie.create({
-            data: {
-              ownerId,
-              title: row.title,
-              originalTitle: row.originalTitle || null,
-              vietnameseTitle: row.vietnameseTitle || null,
-              releaseYear: row.releaseYear ?? null,
-              overview: row.overview || null,
-              genres: row.genres ?? [],
-              runtimeMinutes: row.runtimeMinutes ?? null,
-              tmdbId: row.tmdbId ?? null,
-              imdbId: row.imdbId || null,
-              posterUrl: row.posterUrl || null,
-              backdropUrl: row.backdropUrl || null,
-              tmdbRating: row.tmdbRating ?? null,
-              director: row.director || null,
-              cast: row.cast ?? [],
-              enrichedAt: row.tmdbId ? new Date() : null,
-              normalizedSearchText: normalizeSearchText(searchable),
-            },
-          });
-          movieId = movie.id;
-          createdMovies += 1;
-        }
+    for (const row of validRows) {
+      let movieId = row.matchedMovieId && byId.has(row.matchedMovieId) ? row.matchedMovieId : null;
 
-        await tx.movieCopy.create({
-          data: {
-            ownerId,
-            movieId,
-            purchaseBatchId: batch.id,
-            catalogNumber: row.catalogNumber || null,
-            format: row.format || null,
-            audioSpec: row.audioSpec || null,
-            edition: row.edition || null,
-            rawTitle: row.rawTitle || null,
-            price: row.price ?? null,
-            fileSizeMb: row.fileSizeMb ?? null,
-            notes: row.notes || null,
-          },
-        });
-        createdCopies += 1;
+      if (!movieId && row.tmdbId) {
+        movieId = byTmdbId.get(row.tmdbId) ?? null;
       }
 
-      const importRecord = await tx.importRecord.create({
-        data: {
-          ownerId,
-          fileName: dto.fileName,
-          status: 'completed',
-          totalRows: dto.rows.length,
-          createdMovies,
-          createdCopies,
-          skippedRows,
-          purchaseBatchId: batch.id,
-        },
-        include: {
-          purchaseBatch: { select: { title: true } },
-        },
-      });
+      const normTitle = normalizeSearchText(row.title);
+      if (!movieId && normTitle) {
+        if (row.releaseYear) {
+          movieId = byNormTitleYear.get(`${normTitle}::${row.releaseYear}`) ?? null;
+        }
+        if (!movieId) {
+          movieId = byNormTitle.get(normTitle) ?? null;
+        }
+      }
 
-      return {
-        importRecord: {
-          id: importRecord.id,
-          fileName: importRecord.fileName,
-          status: importRecord.status,
-          totalRows: importRecord.totalRows,
-          createdMovies: importRecord.createdMovies,
-          createdCopies: importRecord.createdCopies,
-          skippedRows: importRecord.skippedRows,
-          purchaseBatchId: importRecord.purchaseBatchId,
-          purchaseBatchTitle: importRecord.purchaseBatch?.title ?? null,
-          createdAt: importRecord.createdAt.toISOString(),
-        } satisfies ImportRecordDto,
-      };
-    });
+      if (movieId) {
+        const existingMovie = byId.get(movieId);
+        if (
+          existingMovie &&
+          (row.tmdbId || row.posterUrl || row.overview) &&
+          !backfillUpdates.has(movieId)
+        ) {
+          const nextOriginal = existingMovie.originalTitle || row.originalTitle || null;
+          const nextVi = existingMovie.vietnameseTitle || row.vietnameseTitle || null;
+          const searchable = [existingMovie.title, nextOriginal, nextVi].filter(Boolean).join(' ');
+
+          backfillUpdates.set(movieId, {
+            originalTitle: nextOriginal,
+            vietnameseTitle: nextVi,
+            releaseYear: existingMovie.releaseYear ?? row.releaseYear ?? null,
+            overview: existingMovie.overview || row.overview || null,
+            genres: existingMovie.genres.length > 0 ? existingMovie.genres : (row.genres ?? []),
+            runtimeMinutes: existingMovie.runtimeMinutes ?? row.runtimeMinutes ?? null,
+            tmdbId: existingMovie.tmdbId ?? row.tmdbId ?? null,
+            imdbId: existingMovie.imdbId || row.imdbId || null,
+            posterUrl: existingMovie.posterUrl || row.posterUrl || null,
+            backdropUrl: existingMovie.backdropUrl || row.backdropUrl || null,
+            tmdbRating: existingMovie.tmdbRating ?? row.tmdbRating ?? null,
+            director: existingMovie.director || row.director || null,
+            cast: existingMovie.cast.length > 0 ? existingMovie.cast : (row.cast ?? []),
+            enrichedAt: existingMovie.enrichedAt ?? (row.tmdbId ? new Date() : null),
+            normalizedSearchText: normalizeSearchText(searchable),
+          });
+        }
+      } else {
+        movieId = randomUUID();
+        const searchable = [row.title, row.originalTitle, row.vietnameseTitle]
+          .filter(Boolean)
+          .join(' ');
+        const now = new Date();
+        moviesToCreate.push({
+          id: movieId,
+          ownerId,
+          title: row.title,
+          originalTitle: row.originalTitle || null,
+          vietnameseTitle: row.vietnameseTitle || null,
+          releaseYear: row.releaseYear ?? null,
+          overview: row.overview || null,
+          genres: row.genres ?? [],
+          runtimeMinutes: row.runtimeMinutes ?? null,
+          tmdbId: row.tmdbId ?? null,
+          imdbId: row.imdbId || null,
+          posterUrl: row.posterUrl || null,
+          backdropUrl: row.backdropUrl || null,
+          tmdbRating: row.tmdbRating ?? null,
+          director: row.director || null,
+          cast: row.cast ?? [],
+          enrichedAt: row.tmdbId ? now : null,
+          normalizedSearchText: normalizeSearchText(searchable),
+        });
+
+        // Register in lookup maps so duplicate rows in the same batch share this movie
+        if (row.tmdbId) {
+          byTmdbId.set(row.tmdbId, movieId);
+        }
+        if (normTitle) {
+          if (row.releaseYear) {
+            byNormTitleYear.set(`${normTitle}::${row.releaseYear}`, movieId);
+          }
+          if (!byNormTitle.has(normTitle)) {
+            byNormTitle.set(normTitle, movieId);
+          }
+        }
+      }
+
+      copiesToCreate.push({
+        ownerId,
+        movieId,
+        purchaseBatchId: batchId,
+        catalogNumber: row.catalogNumber || null,
+        format: row.format || null,
+        audioSpec: row.audioSpec || null,
+        edition: row.edition || null,
+        rawTitle: row.rawTitle || null,
+        price: row.price ?? null,
+        fileSizeMb: row.fileSizeMb ?? null,
+        notes: row.notes || null,
+      });
+    }
+
+    const createdMovies = moviesToCreate.length;
+    const createdCopies = copiesToCreate.length;
+
+    return prisma.$transaction(
+      async (tx) => {
+        if (dto.existingBatchId) {
+          const existingBatch = await tx.purchaseBatch.findUnique({
+            where: { id: dto.existingBatchId },
+            select: { id: true },
+          });
+          if (!existingBatch) {
+            throw new NotFoundException(`Purchase batch "${dto.existingBatchId}" was not found.`);
+          }
+        } else {
+          await tx.purchaseBatch.create({
+            data: {
+              id: batchId,
+              ownerId,
+              title: dto.batchTitle,
+              vendor: dto.vendor || null,
+              purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : new Date(),
+              totalPrice: computedTotalPrice > 0 ? computedTotalPrice : null,
+              notes: `Imported from ${dto.fileName}`,
+            },
+          });
+        }
+
+        for (let i = 0; i < moviesToCreate.length; i += BULK_INSERT_CHUNK_SIZE) {
+          await tx.movie.createMany({
+            data: moviesToCreate.slice(i, i + BULK_INSERT_CHUNK_SIZE),
+          });
+        }
+
+        const backfillEntries = Array.from(backfillUpdates.entries());
+        for (let i = 0; i < backfillEntries.length; i += 10) {
+          await Promise.all(
+            backfillEntries
+              .slice(i, i + 10)
+              .map(([id, data]) => tx.movie.update({ where: { id }, data })),
+          );
+        }
+
+        for (let i = 0; i < copiesToCreate.length; i += BULK_INSERT_CHUNK_SIZE) {
+          await tx.movieCopy.createMany({
+            data: copiesToCreate.slice(i, i + BULK_INSERT_CHUNK_SIZE),
+          });
+        }
+
+        const importRecord = dto.existingImportRecordId
+          ? await tx.importRecord.update({
+              where: { id: dto.existingImportRecordId },
+              data: {
+                totalRows: { increment: dto.rows.length },
+                createdMovies: { increment: createdMovies },
+                createdCopies: { increment: createdCopies },
+                skippedRows: { increment: skippedRows },
+              },
+              include: {
+                purchaseBatch: { select: { title: true } },
+              },
+            })
+          : await tx.importRecord.create({
+              data: {
+                ownerId,
+                fileName: dto.fileName,
+                status: 'completed',
+                totalRows: dto.rows.length,
+                createdMovies,
+                createdCopies,
+                skippedRows,
+                purchaseBatchId: batchId,
+              },
+              include: {
+                purchaseBatch: { select: { title: true } },
+              },
+            });
+
+        return {
+          importRecord: {
+            id: importRecord.id,
+            fileName: importRecord.fileName,
+            status: importRecord.status,
+            totalRows: importRecord.totalRows,
+            createdMovies: importRecord.createdMovies,
+            createdCopies: importRecord.createdCopies,
+            skippedRows: importRecord.skippedRows,
+            purchaseBatchId: importRecord.purchaseBatchId,
+            purchaseBatchTitle: importRecord.purchaseBatch?.title ?? null,
+            createdAt: importRecord.createdAt.toISOString(),
+          } satisfies ImportRecordDto,
+        };
+      },
+      { maxWait: 15000, timeout: 60000 },
+    );
   }
 
   async listImports(): Promise<ImportRecordDto[]> {

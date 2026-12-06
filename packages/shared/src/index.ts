@@ -15,6 +15,7 @@ export type {
   MovieFacetsDto,
   MovieItemDto,
   PaginatedResponse,
+  TmdbBatchMatchResponseDto,
   TmdbBatchMatchRowResultDto,
   TmdbCandidateDto,
   TmdbMovieDetailDto,
