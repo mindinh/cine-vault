@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: cine-vault-api
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm db:generate && pnpm build:api
+    startCommand: pnpm --filter @cine-vault/api start:prod
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: NEON_AUTH_BASE_URL
+        sync: false
+      - key: NEON_AUTH_JWKS_URL
+        sync: false
+      - key: TMDB_API_TOKEN
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
