@@ -15,7 +15,7 @@
     "lint": "eslint . --no-error-on-unmatched-pattern",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "pnpm --filter @cine-vault/web --filter @cine-vault/api typecheck",
+    "typecheck": "pnpm --filter @cine-vault/shared build && pnpm --filter @cine-vault/web --filter @cine-vault/api typecheck",
     "test": "pnpm -r test",
     "test:integration": "pnpm --filter @cine-vault/api test:integration",
     "check:setup": "node scripts/check-setup.mjs",
@@ -28,9 +28,10 @@
     "db:migrate": "pnpm --filter @cine-vault/api db:migrate",
     "db:deploy": "pnpm --filter @cine-vault/api db:deploy",
     "db:studio": "pnpm --filter @cine-vault/api db:studio",
-    "build:web": "pnpm --filter @cine-vault/web build",
-    "build:api": "pnpm --filter @cine-vault/api build",
-    "typecheck:api": "pnpm --filter @cine-vault/api typecheck"
+    "build:shared": "pnpm --filter @cine-vault/shared build",
+    "build:web": "pnpm --filter @cine-vault/shared build && pnpm --filter @cine-vault/web build",
+    "build:api": "pnpm --filter @cine-vault/shared build && pnpm --filter @cine-vault/api build",
+    "typecheck:api": "pnpm --filter @cine-vault/shared build && pnpm --filter @cine-vault/api typecheck"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

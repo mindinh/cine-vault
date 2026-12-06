@@ -1,0 +1,12 @@
+{
+  "isString": "{property} phải là chuỗi ký tự.",
+  "isNotEmpty": "{property} không được để trống.",
+  "isInt": "{property} phải là số nguyên.",
+  "min": "{property} không được nhỏ hơn {constraints.0}.",
+  "max": "{property} không được lớn hơn {constraints.0}.",
+  "maxLength": {
+    "catalogNumber": "Mã số đĩa không được dài hơn {constraints.0} ký tự.",
+    "default": "{property} không được dài hơn {constraints.0} ký tự."
+  },
+  "whitelistValidation": "Thuộc tính {property} không được phép gửi lên."
+}

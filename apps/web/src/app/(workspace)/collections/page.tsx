@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Film } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { DiscoverNav } from '@/features/discover/discover-nav';
@@ -16,12 +17,13 @@ const collections = [
     ids: ['mat-biec', 'spirited-away', 'the-grand-budapest-hotel'],
   },
 ];
-export default function CollectionsPage() {
+export default async function CollectionsPage() {
+  const t = await getTranslations('pages');
   return (
     <>
       <PageHeader
-        title="Collections"
-        description="A little order for the stories that belong together."
+        title={t('collectionsTitle')}
+        description={t('collectionsDescription')}
         actions={<Button disabled>New collection</Button>}
       />
       <DiscoverNav />

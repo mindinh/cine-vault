@@ -1,11 +1,13 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { ArrowUpRight, Film, HardDrive, Receipt, Layers } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { MovieCard } from '@/components/catalog/movie-card';
 import { Card, CardContent, CardHeader, CardTitle, buttonVariants } from '@/components/ui';
 import { PurchasesTable } from '@/features/purchases/purchases-table';
 import { copies, ownedMovies, purchases, formatMoney } from '@/features/catalog/preview-data';
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const t = await getTranslations('pages');
   const metrics = [
     { label: 'Distinct movies', value: ownedMovies.length, icon: Film },
     { label: 'Owned copies', value: copies.length, icon: Layers },
@@ -24,8 +26,8 @@ export default function DashboardPage() {
     <>
       <PageHeader
         eyebrow="A little overview"
-        title="Your collection at a glance"
-        description="Recent additions, purchases and the films waiting to be rediscovered."
+        title={t('dashboardTitle')}
+        description={t('dashboardDescription')}
         actions={
           <Link href="/library" className={buttonVariants({ variant: 'primary' })}>
             Explore library

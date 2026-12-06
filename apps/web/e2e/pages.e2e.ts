@@ -60,3 +60,22 @@ test('page scaffold navigation, date calendar and unknown IDs', async ({ page },
   }
   expect(errors.filter((error) => !error.includes('404 (Not Found)'))).toEqual([]);
 });
+
+test('switches language between EN and VI and persists via cookie', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: /^vi$/i }).first().click();
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await expect(page.getByRole('heading', { name: 'Cài đặt', exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+  await expect(page.getByRole('heading', { name: 'Cài đặt', exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: /^en$/i }).first().click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+});

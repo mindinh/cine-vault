@@ -1,0 +1,4 @@
+{
+  "movieValidated": "Dữ liệu phim hợp lệ.",
+  "movieNotFound": "Không tìm thấy phim \"{slug}\"."
+}

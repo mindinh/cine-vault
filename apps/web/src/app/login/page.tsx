@@ -1,36 +1,43 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { CineVaultLogo } from '@/components/brand/cine-vault-logo';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { Button, Card, CardContent, Input, buttonVariants } from '@/components/ui';
-export default function LoginPage() {
+
+export default async function LoginPage() {
+  const t = await getTranslations('login');
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5 py-10">
-      <div className="mb-7 flex justify-center">
+      <div className="mb-7 flex items-center justify-between">
         <CineVaultLogo />
+        <LanguageSwitcher />
       </div>
       <Card>
         <CardContent className="space-y-5 p-6">
           <div>
-            <h1 className="text-xl font-semibold">Sign in to CineVault</h1>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Your private collection, all in one place.
-            </p>
+            <h1 className="text-xl font-semibold">{t('title')}</h1>
+            <p className="mt-2 text-sm leading-6 text-muted">{t('subtitle')}</p>
           </div>
           <Input
-            label="Email address"
+            label={t('emailLabel')}
             type="email"
             autoComplete="username"
             placeholder="you@example.com"
             disabled
           />
-          <Input label="Password" type="password" autoComplete="current-password" disabled />
+          <Input
+            label={t('passwordLabel')}
+            type="password"
+            autoComplete="current-password"
+            disabled
+          />
           <Button className="w-full" variant="primary" disabled>
-            Sign in
+            {t('submit')}
           </Button>
-          <p className="text-xs leading-5 text-muted">
-            Sign-in page preview. Authentication is not connected yet, so these fields are disabled.
-          </p>
+          <p className="text-xs leading-5 text-muted">{t('previewNote')}</p>
           <Link href="/library" className={buttonVariants({ variant: 'soft' })}>
-            Explore UI preview
+            {t('explorePreview')}
           </Link>
         </CardContent>
       </Card>

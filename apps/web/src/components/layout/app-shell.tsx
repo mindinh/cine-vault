@@ -1,6 +1,8 @@
 'use client';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import {
   BookOpen,
@@ -14,25 +16,31 @@ import {
   Search,
 } from 'lucide-react';
 import { CineVaultLogo } from '@/components/brand/cine-vault-logo';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { cn } from '@/utils/cn';
 import { buttonVariants } from '@/components/ui/button';
+
 const navigation = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Library', href: '/library', icon: BookOpen },
-  { label: 'Purchases', href: '/purchases', icon: Receipt },
-  { label: 'Import', href: '/imports/new', icon: Upload },
-  { label: 'Discover', href: '/discover', icon: Compass },
-  { label: 'Settings', href: '/settings', icon: Settings },
-];
+  { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
+  { key: 'library', href: '/library', icon: BookOpen },
+  { key: 'purchases', href: '/purchases', icon: Receipt },
+  { key: 'import', href: '/imports/new', icon: Upload },
+  { key: 'discover', href: '/discover', icon: Compass },
+  { key: 'settings', href: '/settings', icon: Settings },
+] as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const tCommon = useTranslations('common');
+  const tNav = useTranslations('nav');
+
   return (
     <>
       <a
         href="#workspace-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-70 focus:bg-surface focus:p-3"
       >
-        Skip to content
+        {tCommon('skipToContent')}
       </a>
       <header className="border-b border-border bg-surface">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
@@ -40,11 +48,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link href="/library" aria-label="CineVault library">
               <CineVaultLogo />
             </Link>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
+              <LanguageSwitcher />
               <Link
                 href="/library"
                 className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-                aria-label="Search library"
+                aria-label={tCommon('searchLibrary')}
               >
                 <Search />
               </Link>
@@ -53,25 +62,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'gap-1.5')}
               >
                 <Palette />
-                UI Kit
+                {tCommon('uiKit')}
               </Link>
               <Link
                 href="/login"
                 className={buttonVariants({ variant: 'soft', size: 'icon' })}
-                aria-label="Sign-in page"
+                aria-label={tCommon('signInPage')}
               >
                 <UserRound />
               </Link>
             </div>
           </div>
-          <nav aria-label="Main navigation" className="flex gap-5 overflow-x-auto">
+          <nav aria-label={tNav('mainLabel')} className="flex gap-5 overflow-x-auto">
             {navigation.map((item) => {
               const active =
-                item.label === 'Discover'
+                item.key === 'discover'
                   ? ['/discover', '/watchlist', '/collections'].some((prefix) =>
                       pathname.startsWith(prefix),
                     )
-                  : item.label === 'Import'
+                  : item.key === 'import'
                     ? pathname.startsWith('/imports')
                     : pathname === item.href || pathname.startsWith(item.href + '/');
               return (
@@ -87,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   )}
                 >
                   <item.icon className="size-4" />
-                  {item.label}
+                  {tNav(item.key)}
                 </Link>
               );
             })}
@@ -96,14 +105,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <div className="border-b border-border bg-warm">
         <p className="mx-auto max-w-7xl px-4 py-2 text-xs leading-5 text-muted sm:px-8">
-          UI preview · Sample catalog · Account, import and save actions are not connected yet.
+          {tCommon('previewBanner')}
         </p>
       </div>
       <main id="workspace-main" className="mx-auto min-w-0 max-w-7xl px-4 py-7 sm:px-8 sm:py-9">
         {children}
       </main>
       <footer className="mx-auto mt-8 max-w-7xl border-t border-border px-4 py-5 text-xs text-muted sm:px-8">
-        CineVault · A place for every film.
+        {tCommon('footerTagline')}
       </footer>
     </>
   );

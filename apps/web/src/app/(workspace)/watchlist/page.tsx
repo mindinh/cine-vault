@@ -1,14 +1,16 @@
+import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/page-header';
 import { MovieCard } from '@/components/catalog/movie-card';
 import { DiscoverNav } from '@/features/discover/discover-nav';
 import { Button } from '@/components/ui';
 import { movies } from '@/features/catalog/preview-data';
-export default function WatchlistPage() {
+export default async function WatchlistPage() {
+  const t = await getTranslations('pages');
   return (
     <>
       <PageHeader
-        title="Watchlist"
-        description="Films to watch again and titles you would like to add to the shelf."
+        title={t('watchlistTitle')}
+        description={t('watchlistDescription')}
         actions={<Button disabled>Add to watchlist</Button>}
       />
       <DiscoverNav />

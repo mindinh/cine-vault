@@ -1,22 +1,31 @@
 import { HardDrive } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { PageHeader } from '@/components/layout/page-header';
 import { ThemeControls } from '@/components/theme-controls';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
 import { copies } from '@/features/catalog/preview-data';
-export default function SettingsPage() {
+
+export default async function SettingsPage() {
+  const t = await getTranslations('settings');
+
   return (
     <>
-      <PageHeader
-        title="Settings"
-        description="Appearance, storage labels and account preferences."
-      />
+      <PageHeader title={t('title')} description={t('description')} />
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Appearance</CardTitle>
-            <p className="mt-1 text-sm text-muted">
-              Changes apply across pages during this session and reset on refresh.
-            </p>
+            <CardTitle>{t('languageTitle')}</CardTitle>
+            <p className="mt-1 text-sm text-muted">{t('languageDescription')}</p>
+          </CardHeader>
+          <CardContent>
+            <LanguageSwitcher />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('appearanceTitle')}</CardTitle>
+            <p className="mt-1 text-sm text-muted">{t('appearanceDescription')}</p>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
             <ThemeControls />
@@ -24,7 +33,7 @@ export default function SettingsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Storage locations</CardTitle>
+            <CardTitle>{t('storageTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {['NAS · Cinema', 'Drive A', 'Drive B'].map((location) => (
@@ -36,30 +45,29 @@ export default function SettingsPage() {
                   <HardDrive className="size-4 text-brand" />
                   {location}
                 </p>
-                <Badge>{copies.filter((copy) => copy.location === location).length} copies</Badge>
+                <Badge>
+                  {t('copiesCount', {
+                    count: copies.filter((copy) => copy.location === location).length,
+                  })}
+                </Badge>
               </div>
             ))}
-            <Button disabled>Add storage location</Button>
+            <Button disabled>{t('addStorage')}</Button>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <h2 className="font-semibold">Backup & export</h2>
-              <p className="mt-1 text-sm text-muted">
-                Excel export and full database backup are separate operations.
-              </p>
+              <h2 className="font-semibold">{t('backupTitle')}</h2>
+              <p className="mt-1 text-sm text-muted">{t('backupDescription')}</p>
             </div>
-            <Button disabled>Export .xlsx</Button>
+            <Button disabled>{t('exportXlsx')}</Button>
           </CardContent>
         </Card>
         <Card>
           <CardContent>
-            <h2 className="font-semibold">Owner account</h2>
-            <p className="mt-2 text-sm text-muted">
-              Authentication and account changes will be implemented in NestJS. No password is
-              stored by this UI scaffold.
-            </p>
+            <h2 className="font-semibold">{t('accountTitle')}</h2>
+            <p className="mt-2 text-sm text-muted">{t('accountDescription')}</p>
           </CardContent>
         </Card>
       </div>

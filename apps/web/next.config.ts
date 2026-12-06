@@ -1,4 +1,11 @@
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
-const config: NextConfig = { poweredByHeader: false };
-export default config;
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+const config: NextConfig = {
+  poweredByHeader: false,
+  transpilePackages: ['@cine-vault/shared'],
+};
+
+export default withNextIntl(config);

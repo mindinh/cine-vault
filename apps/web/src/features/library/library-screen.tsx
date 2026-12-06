@@ -1,6 +1,8 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
+import { enUS, vi } from 'react-day-picker/locale';
 import { LayoutGrid, List, Plus, Search, Upload } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { MovieCard } from '@/components/catalog/movie-card';
@@ -28,6 +30,9 @@ const normalize = (value: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .trim();
 export function LibraryScreen() {
+  const locale = useLocale();
+  const t = useTranslations('library');
+  const datePickerLocale = locale === 'vi' ? vi : enUS;
   const [query, setQuery] = useState('');
   const [quality, setQuality] = useState('all');
   const [view, setView] = useState<'table' | 'grid'>('table');
@@ -50,42 +55,46 @@ export function LibraryScreen() {
   return (
     <>
       <PageHeader
-        eyebrow="Your collection"
-        title="Library"
-        description={
-          ownedMovies.length +
-          ' movies · ' +
-          copies.length +
-          ' copies, each with a story of its own.'
-        }
+        eyebrow={t('eyebrow')}
+        title={t('title')}
+        description={t('description')}
         actions={
           <>
             <Link href="/imports/new" className={buttonVariants({ variant: 'secondary' })}>
               <Upload />
-              Import Excel
+              {t('importExcel')}
             </Link>
             <Dialog
-              title="Add a movie copy"
-              description="Form preview. Saving will be enabled after the API is connected."
+              title={t('addCopy.title')}
+              description={t('addCopy.description')}
               trigger={
                 <Button variant="primary">
                   <Plus />
-                  Add movie
+                  {t('addCopy.title')}
                 </Button>
               }
-              footer={<Button disabled>Save copy</Button>}
+              footer={<Button disabled>{t('addCopy.save')}</Button>}
             >
               <div className="space-y-4">
-                <Input label="Movie title" required placeholder="Original or Vietnamese title" />
-                <Input label="Catalog number" hint="Keep leading zeros" />
+                <Input
+                  label={t('addCopy.movieTitle')}
+                  required
+                  placeholder="Original or Vietnamese title"
+                />
+                <Input label={t('addCopy.catalogNumber')} hint={t('addCopy.catalogNumberHint')} />
                 <Select
-                  label="Quality"
+                  label={t('addCopy.quality')}
                   options={[
                     { value: '4K', label: '4K UHD' },
                     { value: '1080p', label: '1080p' },
                   ]}
                 />
-                <DatePicker label="Purchase date" value={date} onValueChange={setDate} />
+                <DatePicker
+                  label={t('addCopy.purchaseDate')}
+                  value={date}
+                  onValueChange={setDate}
+                  locale={datePickerLocale}
+                />
               </div>
             </Dialog>
           </>
@@ -97,7 +106,7 @@ export function LibraryScreen() {
             <Input
               label="Search collection"
               aria-label="Search collection"
-              placeholder="Title or catalog number…"
+              placeholder={t('searchPlaceholder')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               wrapperClassName="flex-1"
@@ -108,7 +117,7 @@ export function LibraryScreen() {
               value={quality}
               onValueChange={setQuality}
               options={[
-                { value: 'all', label: 'All qualities' },
+                { value: 'all', label: t('allQualities') },
                 { value: '4K', label: '4K' },
                 { value: 'Remux', label: 'Remux' },
                 { value: '1080p', label: '1080p' },

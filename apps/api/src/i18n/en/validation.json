@@ -1,0 +1,12 @@
+{
+  "isString": "{property} must be a string.",
+  "isNotEmpty": "{property} must not be empty.",
+  "isInt": "{property} must be an integer.",
+  "min": "{property} must not be less than {constraints.0}.",
+  "max": "{property} must not be greater than {constraints.0}.",
+  "maxLength": {
+    "catalogNumber": "Catalog number must not be longer than {constraints.0} characters.",
+    "default": "{property} must not be longer than {constraints.0} characters."
+  },
+  "whitelistValidation": "Property {property} is not allowed."
+}

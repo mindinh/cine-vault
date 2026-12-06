@@ -1,14 +1,16 @@
+import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/page-header';
 import { MovieCard } from '@/components/catalog/movie-card';
 import { DiscoverNav } from '@/features/discover/discover-nav';
 import { ownedMovies } from '@/features/catalog/preview-data';
-export default function DiscoverPage() {
+export default async function DiscoverPage() {
+  const t = await getTranslations('pages');
   return (
     <>
       <PageHeader
         eyebrow="Rediscover the shelf"
-        title="Discover"
-        description="Revisit stories in your collection and organize what to watch next."
+        title={t('discoverTitle')}
+        description={t('discoverDescription')}
       />
       <DiscoverNav />
       <h2 className="mb-4 text-lg font-semibold">A few from your collection</h2>

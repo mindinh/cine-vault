@@ -1,0 +1,4 @@
+{
+  "movieValidated": "Movie payload is valid.",
+  "movieNotFound": "Movie \"{slug}\" was not found."
+}

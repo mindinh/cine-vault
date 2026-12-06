@@ -21,6 +21,13 @@ describe('Health HTTP endpoint', () => {
       .expect({ status: 'ok', service: 'cine-vault-api' });
   });
 
+  it('returns API version metadata from HealthService', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/health/version')
+      .expect(200)
+      .expect({ version: '1.0.0', service: 'cine-vault-api' });
+  });
+
   it('does not expose health without the global prefix', async () => {
     await request(app.getHttpServer()).get('/health').expect(404);
   });
