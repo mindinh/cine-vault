@@ -1,6 +1,6 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
 
@@ -8,4 +8,146 @@ datasource db {
   provider = "postgresql"
 }
 
-// Domain models and migrations are intentionally deferred to implementation.
+model Movie {
+  id                   String           @id @default(uuid()) @db.Uuid
+  ownerId              String           @map("owner_id")
+  title                String
+  originalTitle        String?          @map("original_title")
+  vietnameseTitle      String?          @map("vietnamese_title")
+  normalizedSearchText String           @map("normalized_search_text")
+  releaseYear          Int?             @map("release_year")
+  overview             String?
+  genres               String[]         @default([])
+  runtimeMinutes       Int?             @map("runtime_minutes")
+  posterKey            String?          @map("poster_key")
+  tmdbId               Int?             @map("tmdb_id")
+  imdbId               String?          @map("imdb_id")
+  posterUrl            String?          @map("poster_url")
+  backdropUrl          String?          @map("backdrop_url")
+  tmdbRating           Float?           @map("tmdb_rating")
+  director             String?
+  cast                 String[]         @default([])
+  enrichedAt           DateTime?        @map("enriched_at")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+  copies               MovieCopy[]
+  watchlistItems       WatchlistItem[]
+  collectionItems      CollectionItem[]
+
+  @@index([ownerId])
+  @@index([ownerId, tmdbId])
+  @@map("movies")
+}
+
+model MovieCopy {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @map("owner_id")
+  movieId         String         @map("movie_id") @db.Uuid
+  purchaseBatchId String?        @map("purchase_batch_id") @db.Uuid
+  catalogNumber   String?        @map("catalog_number")
+  format          String?
+  audioSpec       String?        @map("audio_spec")
+  edition         String?
+  rawTitle        String?        @map("raw_title")
+  price           Int?
+  fileSizeMb      Int?           @map("file_size_mb")
+  notes           String?
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  movie           Movie          @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  purchaseBatch   PurchaseBatch? @relation(fields: [purchaseBatchId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, catalogNumber])
+  @@index([movieId])
+  @@index([purchaseBatchId])
+  @@map("movie_copies")
+}
+
+model PurchaseBatch {
+  id            String         @id @default(uuid()) @db.Uuid
+  ownerId       String         @map("owner_id")
+  title         String
+  vendor        String?
+  purchasedAt   DateTime       @default(now()) @map("purchased_at")
+  totalPrice    Int?           @map("total_price")
+  notes         String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  copies        MovieCopy[]
+  importRecords ImportRecord[]
+
+  @@index([ownerId])
+  @@map("purchase_batches")
+}
+
+model ImportRecord {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @map("owner_id")
+  fileName        String         @map("file_name")
+  status          String         @default("completed")
+  totalRows       Int            @default(0) @map("total_rows")
+  createdMovies   Int            @default(0) @map("created_movies")
+  createdCopies   Int            @default(0) @map("created_copies")
+  skippedRows     Int            @default(0) @map("skipped_rows")
+  purchaseBatchId String?        @map("purchase_batch_id") @db.Uuid
+  createdAt       DateTime       @default(now()) @map("created_at")
+  purchaseBatch   PurchaseBatch? @relation(fields: [purchaseBatchId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId])
+  @@index([purchaseBatchId])
+  @@map("import_records")
+}
+
+model ImportPreset {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @map("owner_id")
+  name      String
+  vendor    String?
+  config    Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([ownerId, name])
+  @@index([ownerId])
+  @@map("import_presets")
+}
+
+model WatchlistItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @map("owner_id")
+  movieId   String   @unique @map("movie_id") @db.Uuid
+  priority  String   @default("medium")
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@map("watchlist_items")
+}
+
+model Collection {
+  id          String           @id @default(uuid()) @db.Uuid
+  ownerId     String           @map("owner_id")
+  name        String           @unique
+  description String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  items       CollectionItem[]
+
+  @@index([ownerId])
+  @@map("collections")
+}
+
+model CollectionItem {
+  id           String     @id @default(uuid()) @db.Uuid
+  collectionId String     @map("collection_id") @db.Uuid
+  movieId      String     @map("movie_id") @db.Uuid
+  createdAt    DateTime   @default(now()) @map("created_at")
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  movie        Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, movieId])
+  @@index([movieId])
+  @@map("collection_items")
+}

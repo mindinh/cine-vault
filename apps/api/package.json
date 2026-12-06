@@ -15,10 +15,17 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:seed": "node scripts/seed-catalog.mjs",
+    "user:role": "node scripts/set-user-role.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1185.0",
+    "@aws-sdk/s3-presigned-post": "3.1185.0",
+    "@aws-sdk/s3-request-presigner": "3.1185.0",
     "@cine-vault/shared": "workspace:*",
+    "@neon/env": "2.1.20",
+    "@neon/realtime": "0.2.2",
     "@nestjs/common": "11.2.12",
     "@nestjs/config": "4.0.4",
     "@nestjs/core": "11.2.12",
@@ -35,13 +42,16 @@
     "cookie-parser": "1.4.7",
     "dotenv": "17.2.3",
     "exceljs": "4.4.0",
+    "files-sdk": "3.2.1",
     "helmet": "8.3.0",
+    "jose": "6.3.0",
     "nestjs-i18n": "10.8.5",
     "passport": "0.7.0",
     "passport-jwt": "4.0.1",
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
-    "rxjs": "7.8.2"
+    "rxjs": "7.8.2",
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.24",
@@ -53,6 +63,7 @@
     "@types/passport-jwt": "4.0.2",
     "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
+    "@types/ws": "8.18.2",
     "jest": "30.5.2",
     "prisma": "7.10.1",
     "supertest": "7.3.2",
