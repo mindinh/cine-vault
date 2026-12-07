@@ -16,6 +16,7 @@ export interface PurchaseBatchCopyDto {
   movieId: string;
   movieTitle: string;
   releaseYear: number | null;
+  homeCode: string | null;
   catalogNumber: string | null;
   format: string | null;
   audioSpec: string | null;
@@ -46,6 +47,7 @@ export type ImportColumnKey =
   | 'originalTitle'
   | 'vietnameseTitle'
   | 'releaseYear'
+  | 'homeCode'
   | 'catalogNumber'
   | 'format'
   | 'audioSpec'
@@ -87,12 +89,26 @@ export interface ImportCleanerConfig {
   normalizeCurrency: boolean;
 }
 
+export interface ImportDefaultsConfig {
+  homeCode?: string;
+  catalogNumber?: string;
+  format?: string;
+  audioSpec?: string;
+  edition?: string;
+  price?: number | null;
+  fileSizeMb?: number | null;
+  notes?: string;
+  releaseYear?: number | null;
+  overwriteExisting?: boolean;
+}
+
 export interface ImportPresetConfig {
   sheetName?: string;
   headerRow: number;
   mapping: ImportMapping;
   extractors: ImportExtractorConfig;
   cleaners: ImportCleanerConfig;
+  defaults?: ImportDefaultsConfig;
 }
 
 export interface ImportPresetDto {
@@ -121,6 +137,7 @@ export interface ImportPreviewRowDto {
   originalTitle: string | null;
   vietnameseTitle: string | null;
   releaseYear: number | null;
+  homeCode: string | null;
   catalogNumber: string | null;
   format: string | null;
   audioSpec: string | null;

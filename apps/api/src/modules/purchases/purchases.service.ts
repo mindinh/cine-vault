@@ -73,6 +73,7 @@ export class PurchasesService {
         movieId: copy.movie.id,
         movieTitle: copy.movie.title,
         releaseYear: copy.movie.releaseYear,
+        homeCode: copy.homeCode,
         catalogNumber: copy.catalogNumber,
         format: copy.format,
         audioSpec: copy.audioSpec,

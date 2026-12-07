@@ -26,6 +26,7 @@ export type {
   DashboardSummaryDto,
   ImportCleanerConfig,
   ImportColumnKey,
+  ImportDefaultsConfig,
   ImportExtractorConfig,
   ImportInspectResponseDto,
   ImportMapping,

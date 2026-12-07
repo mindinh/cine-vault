@@ -120,6 +120,7 @@ describe('MoviesService', () => {
                 copies: {
                   some: {
                     OR: [
+                      { homeCode: { contains: 'Mắt Biếc', mode: 'insensitive' } },
                       { catalogNumber: { contains: 'Mắt Biếc', mode: 'insensitive' } },
                       { rawTitle: { contains: 'Mắt Biếc', mode: 'insensitive' } },
                     ],

@@ -36,7 +36,29 @@ const HEADER_ALIASES: Record<ImportColumnKey, string[]> = {
   originalTitle: ['original title', 'original', 'ten goc'],
   vietnameseTitle: ['vietnamese title', 'vi title', 'ten viet', 'ten tieng viet'],
   releaseYear: ['year', 'release year', 'nam', 'nam phat hanh'],
-  catalogNumber: ['catalog', 'catalog number', 'code', 'ma so', 'ma dia', 'ma', 'stt'],
+  homeCode: [
+    'home id',
+    'home code',
+    'id o nha',
+    'ma o nha',
+    'local id',
+    'my id',
+    'id nha',
+    'ma nha',
+    'stt',
+  ],
+  catalogNumber: [
+    'catalog',
+    'catalog number',
+    'seller code',
+    'vendor code',
+    'ma so',
+    'ma dia',
+    'ma ban',
+    'ma shop',
+    'code',
+    'ma',
+  ],
   format: [
     'format',
     'quality',
@@ -286,6 +308,7 @@ export class ImportsService {
         ...DEFAULT_CLEANER_CONFIG,
         ...dto.pipelineConfig?.cleaners,
       },
+      defaults: dto.pipelineConfig?.defaults,
     };
 
     if (
@@ -369,7 +392,11 @@ export class ImportsService {
 
       const out = runImportPipeline(
         { rawCells, mapped },
-        { extractors: appliedConfig.extractors, cleaners: appliedConfig.cleaners },
+        {
+          extractors: appliedConfig.extractors,
+          cleaners: appliedConfig.cleaners,
+          defaults: appliedConfig.defaults,
+        },
       );
 
       let matchedMovieId: string | null = null;
@@ -411,6 +438,7 @@ export class ImportsService {
         originalTitle: out.originalTitle,
         vietnameseTitle: out.vietnameseTitle,
         releaseYear: out.releaseYear,
+        homeCode: out.homeCode,
         catalogNumber: out.catalogNumber,
         format: out.format,
         audioSpec: out.audioSpec,
@@ -654,6 +682,7 @@ export class ImportsService {
         ownerId,
         movieId,
         purchaseBatchId: batchId,
+        homeCode: row.homeCode || null,
         catalogNumber: row.catalogNumber || null,
         format: row.format || null,
         audioSpec: row.audioSpec || null,

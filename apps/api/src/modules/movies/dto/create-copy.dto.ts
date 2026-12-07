@@ -9,6 +9,12 @@ export class CreateCopyDto {
   @Transform(trimString)
   @IsOptional()
   @IsString({ message: i18nValidationMessage('validation.isString') })
+  @MaxLength(64, { message: i18nValidationMessage('validation.maxLength.default') })
+  homeCode?: string;
+
+  @Transform(trimString)
+  @IsOptional()
+  @IsString({ message: i18nValidationMessage('validation.isString') })
   @MaxLength(32, { message: i18nValidationMessage('validation.maxLength.catalogNumber') })
   catalogNumber?: string;
 

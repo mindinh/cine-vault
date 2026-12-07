@@ -3,6 +3,7 @@ export interface MovieCopyDto {
   movieId: string;
   purchaseBatchId: string | null;
   purchaseBatchTitle: string | null;
+  homeCode: string | null;
   catalogNumber: string | null;
   format: string | null;
   audioSpec: string | null;

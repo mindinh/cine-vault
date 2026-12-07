@@ -1,6 +1,7 @@
 import type {
   ImportCleanerConfig,
   ImportColumnKey,
+  ImportDefaultsConfig,
   ImportExtractorConfig,
 } from '@cine-vault/shared';
 
@@ -35,6 +36,7 @@ export interface PipelineOutputRow {
   originalTitle: string | null;
   vietnameseTitle: string | null;
   releaseYear: number | null;
+  homeCode: string | null;
   catalogNumber: string | null;
   format: string | null;
   audioSpec: string | null;
@@ -321,7 +323,11 @@ export function parseSmartDiscTitle(rawInput: string): SmartParseResult {
 
 export function runImportPipeline(
   input: PipelineInputRow,
-  config: { extractors: ImportExtractorConfig; cleaners: ImportCleanerConfig },
+  config: {
+    extractors: ImportExtractorConfig;
+    cleaners: ImportCleanerConfig;
+    defaults?: ImportDefaultsConfig;
+  },
 ): PipelineOutputRow {
   const { extractors, cleaners } = config;
   const rawTitleValue = input.mapped.title ? cleanWhitespace(input.mapped.title) : null;
@@ -362,6 +368,7 @@ export function runImportPipeline(
       const match = regex.exec(sourceText);
       if (match?.groups) {
         const allowedKeys: ImportColumnKey[] = [
+          'homeCode',
           'catalogNumber',
           'title',
           'originalTitle',
@@ -436,22 +443,63 @@ export function runImportPipeline(
   const title = applyClean(fields.title, true) ?? '';
   const originalTitle = applyClean(fields.originalTitle, true);
   const vietnameseTitle = applyClean(fields.vietnameseTitle, true);
-  const catalogNumber = applyClean(fields.catalogNumber, false);
-  const format = applyClean(fields.format, false);
-  const audioSpec = applyClean(fields.audioSpec, false);
-  const edition = applyClean(fields.edition, false);
-  const notes = applyClean(fields.notes, false);
+  let homeCode = applyClean(fields.homeCode, false);
+  let catalogNumber = applyClean(fields.catalogNumber, false);
+  let format = applyClean(fields.format, false);
+  let audioSpec = applyClean(fields.audioSpec, false);
+  let edition = applyClean(fields.edition, false);
+  let notes = applyClean(fields.notes, false);
 
   const rawYear = fields.releaseYear ? parseOptionalInt(fields.releaseYear) : null;
-  const releaseYear = rawYear && rawYear >= 1800 && rawYear <= 9999 ? rawYear : null;
+  let releaseYear = rawYear && rawYear >= 1800 && rawYear <= 9999 ? rawYear : null;
 
-  const price = fields.price
+  let price = fields.price
     ? cleaners.normalizeCurrency
       ? parseCurrencyValue(fields.price)
       : parseOptionalInt(fields.price)
     : null;
   const rawSize = fields.fileSizeMb ? parseOptionalInt(fields.fileSizeMb) : null;
-  const fileSizeMb = rawSize !== null && rawSize >= 0 ? rawSize : null;
+  let fileSizeMb = rawSize !== null && rawSize >= 0 ? rawSize : null;
+
+  // 5. Batch defaults (fill missing cells or overwrite when explicitly enabled)
+  if (config.defaults) {
+    const overwrite = Boolean(config.defaults.overwriteExisting);
+    const applyStringDefault = (current: string | null, fallback?: string): string | null => {
+      const cleaned = fallback?.trim();
+      if (!cleaned) return current;
+      return overwrite || !current ? cleaned : current;
+    };
+    const applyIntDefault = (
+      current: number | null,
+      fallback: number | null | undefined,
+      min: number,
+      max = Number.MAX_SAFE_INTEGER,
+    ): number | null => {
+      if (fallback === null || fallback === undefined || !Number.isFinite(fallback)) {
+        return current;
+      }
+      const truncated = Math.trunc(fallback);
+      if (truncated < min || truncated > max) return current;
+      return overwrite || current === null ? truncated : current;
+    };
+
+    homeCode = applyStringDefault(homeCode, config.defaults.homeCode);
+    catalogNumber = applyStringDefault(catalogNumber, config.defaults.catalogNumber);
+    format = applyStringDefault(format, config.defaults.format);
+    audioSpec = applyStringDefault(audioSpec, config.defaults.audioSpec);
+    edition = applyStringDefault(edition, config.defaults.edition);
+    notes = applyStringDefault(notes, config.defaults.notes);
+    releaseYear = applyIntDefault(releaseYear, config.defaults.releaseYear, 1800, 9999);
+    price = applyIntDefault(price, config.defaults.price, 0);
+    fileSizeMb = applyIntDefault(fileSizeMb, config.defaults.fileSizeMb, 0);
+  }
+
+  const finalWarnings = Array.from(new Set(warnings)).filter(
+    (w) => !(w === 'missing_year' && releaseYear !== null),
+  );
+  if (title && releaseYear !== null && (format || catalogNumber || homeCode)) {
+    confidence = 'high';
+  }
 
   return {
     rawTitle: rawTitleValue,
@@ -459,6 +507,7 @@ export function runImportPipeline(
     originalTitle,
     vietnameseTitle,
     releaseYear,
+    homeCode,
     catalogNumber,
     format,
     audioSpec,
@@ -467,6 +516,6 @@ export function runImportPipeline(
     fileSizeMb,
     notes,
     parseConfidence: confidence,
-    parseWarnings: Array.from(new Set(warnings)),
+    parseWarnings: finalWarnings,
   };
 }

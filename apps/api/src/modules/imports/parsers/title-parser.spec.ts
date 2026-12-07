@@ -196,4 +196,62 @@ describe('Composable Excel Title Parser & Pipeline', () => {
     expect(parseCurrencyValue('1,500,000 VND')).toBe(1500000);
     expect(parseCurrencyValue('')).toBeNull();
   });
+
+  it('extracts homeCode via mapping or customRegex and applies batch defaults cleanly', () => {
+    const withDefaults = runImportPipeline(
+      {
+        rawCells: { Title: 'B7074.OTHER MOMMY 2026 2D25G', Home: 'H-001' },
+        mapped: {
+          title: 'B7074.OTHER MOMMY 2026 2D25G',
+          homeCode: 'H-001',
+        },
+      },
+      {
+        extractors: DEFAULT_EXTRACTOR_CONFIG,
+        cleaners: DEFAULT_CLEANER_CONFIG,
+        defaults: {
+          homeCode: 'DEFAULT-HOME',
+          format: '4K 66G',
+          audioSpec: 'Dolby Atmos',
+          edition: 'Batch Default Edition',
+          price: 25000,
+          overwriteExisting: false,
+        },
+      },
+    );
+
+    expect(withDefaults.homeCode).toBe('H-001');
+    expect(withDefaults.catalogNumber).toBe('B7074');
+    expect(withDefaults.format).toBe('2D 25G');
+    expect(withDefaults.audioSpec).toBe('Dolby Atmos');
+    expect(withDefaults.edition).toBe('Batch Default Edition');
+    expect(withDefaults.price).toBe(25000);
+
+    const overwritten = runImportPipeline(
+      {
+        rawCells: { Line: 'HOME-9 | B7074.OTHER MOMMY 2026 2D25G' },
+        mapped: { title: 'B7074.OTHER MOMMY 2026 2D25G' },
+      },
+      {
+        extractors: {
+          ...DEFAULT_EXTRACTOR_CONFIG,
+          customRegex: {
+            enabled: true,
+            sourceHeader: 'Line',
+            pattern: '^(?<homeCode>HOME-\\d+)\\s*\\|\\s*(?<title>.+)$',
+          },
+        },
+        cleaners: DEFAULT_CLEANER_CONFIG,
+        defaults: {
+          format: '4K 100G',
+          releaseYear: 2025,
+          overwriteExisting: true,
+        },
+      },
+    );
+
+    expect(overwritten.homeCode).toBe('HOME-9');
+    expect(overwritten.format).toBe('4K 100G');
+    expect(overwritten.releaseYear).toBe(2025);
+  });
 });

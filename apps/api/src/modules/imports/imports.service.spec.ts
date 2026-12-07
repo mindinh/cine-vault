@@ -40,6 +40,7 @@ describe('ImportsService bulk confirmImport', () => {
     const rows = Array.from({ length: 600 }, (_, idx) => ({
       title: idx === 1 ? 'Movie 0' : `Movie ${idx}`,
       releaseYear: null,
+      homeCode: `H${idx}`,
       catalogNumber: `B${idx}`,
       format: '2D 25G',
       audioSpec: null,
@@ -64,6 +65,12 @@ describe('ImportsService bulk confirmImport', () => {
     expect(txMock.movie.createMany.mock.calls[0][0].data).toHaveLength(500);
     expect(txMock.movie.createMany.mock.calls[1][0].data).toHaveLength(99);
     expect(txMock.movieCopy.createMany.mock.calls[0][0].data).toHaveLength(500);
+    expect(txMock.movieCopy.createMany.mock.calls[0][0].data[0]).toEqual(
+      expect.objectContaining({
+        homeCode: 'H0',
+        catalogNumber: 'B0',
+      }),
+    );
     expect(txMock.movieCopy.createMany.mock.calls[1][0].data).toHaveLength(100);
   });
 

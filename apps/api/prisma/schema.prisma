@@ -44,6 +44,7 @@ model MovieCopy {
   ownerId         String         @map("owner_id")
   movieId         String         @map("movie_id") @db.Uuid
   purchaseBatchId String?        @map("purchase_batch_id") @db.Uuid
+  homeCode        String?        @map("home_code")
   catalogNumber   String?        @map("catalog_number")
   format          String?
   audioSpec       String?        @map("audio_spec")
@@ -57,6 +58,7 @@ model MovieCopy {
   movie           Movie          @relation(fields: [movieId], references: [id], onDelete: Cascade)
   purchaseBatch   PurchaseBatch? @relation(fields: [purchaseBatchId], references: [id], onDelete: SetNull)
 
+  @@index([ownerId, homeCode])
   @@index([ownerId, catalogNumber])
   @@index([movieId])
   @@index([purchaseBatchId])

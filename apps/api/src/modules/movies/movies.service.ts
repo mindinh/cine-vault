@@ -90,6 +90,7 @@ export class MoviesService {
               copies: {
                 some: {
                   OR: [
+                    { homeCode: { contains: query.search, mode: 'insensitive' } },
                     { catalogNumber: { contains: query.search, mode: 'insensitive' } },
                     { rawTitle: { contains: query.search, mode: 'insensitive' } },
                   ],
@@ -235,6 +236,7 @@ export class MoviesService {
     const prisma = this.requirePrisma();
     const effectiveFormat = dto.format || dto.quality || null;
     const hasCopyDetails = Boolean(
+      dto.homeCode ||
       dto.catalogNumber ||
       effectiveFormat ||
       dto.audioSpec ||
@@ -265,6 +267,7 @@ export class MoviesService {
               copies: {
                 create: {
                   ownerId: createdByUserId,
+                  homeCode: dto.homeCode || null,
                   catalogNumber: dto.catalogNumber || null,
                   format: effectiveFormat,
                   audioSpec: dto.audioSpec || null,
@@ -351,6 +354,7 @@ export class MoviesService {
       data: {
         ownerId: createdByUserId,
         movieId,
+        homeCode: dto.homeCode || null,
         catalogNumber: dto.catalogNumber || null,
         format: effectiveFormat,
         audioSpec: dto.audioSpec || null,

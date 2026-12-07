@@ -13,6 +13,7 @@ interface RawMovieCopy {
   id: string;
   movieId: string;
   purchaseBatchId?: string | null;
+  homeCode?: string | null;
   catalogNumber: string | null;
   format: string | null;
   audioSpec?: string | null;
@@ -61,6 +62,7 @@ export function serializeMovieCopy(copy: RawMovieCopy): MovieCopyDto {
     movieId: copy.movieId,
     purchaseBatchId: copy.purchaseBatchId ?? null,
     purchaseBatchTitle: copy.purchaseBatch?.title ?? null,
+    homeCode: copy.homeCode ?? null,
     catalogNumber: copy.catalogNumber,
     format: copy.format,
     audioSpec: copy.audioSpec ?? null,

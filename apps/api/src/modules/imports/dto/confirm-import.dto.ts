@@ -74,6 +74,12 @@ export class ConfirmImportRowDto {
   @IsOptional()
   @IsString()
   @MaxLength(64)
+  homeCode?: string | null;
+
+  @Transform(trimAndClamp(64))
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
   catalogNumber?: string | null;
 
   @Transform(trimAndClamp(100))
