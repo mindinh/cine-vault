@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type {
   ImportCleanerConfig,
+  ImportDefaultsConfig,
   ImportExtractorConfig,
   ImportInspectResponseDto,
   ImportMapping,
@@ -110,6 +111,7 @@ export function ImportScreen() {
   const [mapping, setMapping] = useState<ImportMapping>({});
   const [extractors, setExtractors] = useState<ImportExtractorConfig>(DEFAULT_EXTRACTORS);
   const [cleaners, setCleaners] = useState<ImportCleanerConfig>(DEFAULT_CLEANERS);
+  const [defaults, setDefaults] = useState<ImportDefaultsConfig>({});
   const [previewRows, setPreviewRows] = useState<EditableImportRow[]>([]);
   const [totalSheetRows, setTotalSheetRows] = useState(0);
   const [truncated, setTruncated] = useState(false);
@@ -171,6 +173,7 @@ export function ImportScreen() {
     if (presetId === '__auto__') {
       setExtractors(DEFAULT_EXTRACTORS);
       setCleaners(DEFAULT_CLEANERS);
+      setDefaults({});
       return;
     }
     const found = presets.find((p) => p.id === presetId);
@@ -184,6 +187,7 @@ export function ImportScreen() {
     setMapping(found.config.mapping);
     setExtractors(found.config.extractors);
     setCleaners(found.config.cleaners);
+    setDefaults(found.config.defaults ?? {});
   }
 
   async function executeParse(nextStep?: 2 | 3, sampleLimit?: number) {
@@ -203,6 +207,7 @@ export function ImportScreen() {
           mapping,
           extractors,
           cleaners,
+          defaults,
         },
       });
       setMapping(result.suggestedMapping);
@@ -235,6 +240,7 @@ export function ImportScreen() {
         mapping,
         extractors,
         cleaners,
+        defaults,
       },
     });
   }
@@ -326,6 +332,7 @@ export function ImportScreen() {
     setMapping({});
     setExtractors(DEFAULT_EXTRACTORS);
     setCleaners(DEFAULT_CLEANERS);
+    setDefaults({});
     setPreviewRows([]);
     setParseError(null);
     setConfirmError(null);
@@ -527,6 +534,7 @@ export function ImportScreen() {
                     mapping={mapping}
                     extractors={extractors}
                     cleaners={cleaners}
+                    defaults={defaults}
                     previewRows={previewRows}
                     totalSheetRows={totalSheetRows}
                     truncated={truncated}
@@ -536,6 +544,7 @@ export function ImportScreen() {
                     onMappingChange={setMapping}
                     onExtractorsChange={setExtractors}
                     onCleanersChange={setCleaners}
+                    onDefaultsChange={setDefaults}
                     onRefreshPreview={() => void executeParse(undefined, 15)}
                     onSavePreset={(name) => void handleSavePreset(name)}
                   />

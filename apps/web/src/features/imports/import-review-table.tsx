@@ -2,13 +2,15 @@
 
 import type { ImportPreviewRowDto, TmdbCandidateDto, TmdbMovieDetailDto } from '@cine-vault/shared';
 import { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Square, Sparkles } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Layers, Sparkles, Square } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { MoviePoster } from '@/components/catalog/movie-poster';
 import {
   Badge,
   Button,
   Checkbox,
+  Input,
+  NumberInput,
   Pagination,
   ProgressBar,
   SearchInput,
@@ -30,6 +32,18 @@ export interface EditableImportRow extends ImportPreviewRowDto {
 
 type ReviewFilter = 'all' | 'warnings' | 'duplicates' | 'unenriched';
 type EnrichScope = 'page' | 'next100' | 'all';
+type BulkScope = 'included' | 'all' | 'visible';
+
+function formatSequentialCode(seed: string, offset: number): string {
+  const match = seed.match(/^(.*?)(\d+)$/);
+  if (match && match[2]) {
+    const prefix = match[1] ?? '';
+    const num = Number.parseInt(match[2], 10);
+    const next = String(num + offset).padStart(match[2].length, '0');
+    return `${prefix}${next}`;
+  }
+  return `${seed}${offset + 1}`;
+}
 
 function normalizeDedupKey(title: string, year?: number | null): string {
   const norm = title
@@ -71,6 +85,17 @@ export function ImportReviewTable({
   const [selectingCandidateRow, setSelectingCandidateRow] = useState<number | null>(null);
   const stopEnrichRef = useRef(false);
 
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkScope, setBulkScope] = useState<BulkScope>('included');
+  const [bulkHomeCode, setBulkHomeCode] = useState('');
+  const [bulkAutoNumber, setBulkAutoNumber] = useState(true);
+  const [bulkFormat, setBulkFormat] = useState('');
+  const [bulkAudioSpec, setBulkAudioSpec] = useState('');
+  const [bulkEdition, setBulkEdition] = useState('');
+  const [bulkPrice, setBulkPrice] = useState('');
+  const [bulkYear, setBulkYear] = useState('');
+  const [bulkNotes, setBulkNotes] = useState('');
+
   const includedCount = rows.filter((r) => r.included && r.title.trim()).length;
   const warningCount = rows.filter((r) => r.parseWarnings.length > 0 || Boolean(r.error)).length;
   const duplicateCount = rows.filter(
@@ -86,7 +111,7 @@ export function ImportReviewTable({
       if (filter === 'duplicates' && !r.matchedMovieId && !r.duplicateCatalogWarning) return false;
       if (filter === 'unenriched' && (!r.included || Boolean(r.tmdbId))) return false;
       if (q) {
-        const hay = [r.catalogNumber, r.title, r.vietnameseTitle, r.format, r.audioSpec]
+        const hay = [r.homeCode, r.catalogNumber, r.title, r.vietnameseTitle, r.format, r.audioSpec]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
@@ -126,6 +151,105 @@ export function ImportReviewTable({
   function toggleAllVisible(select: boolean) {
     const visibleSet = new Set(visibleRows.map((r) => r.rowNumber));
     onRowsChange(rows.map((r) => (visibleSet.has(r.rowNumber) ? { ...r, included: select } : r)));
+  }
+
+  function clearBulkInputs() {
+    setBulkHomeCode('');
+    setBulkFormat('');
+    setBulkAudioSpec('');
+    setBulkEdition('');
+    setBulkPrice('');
+    setBulkYear('');
+    setBulkNotes('');
+  }
+
+  function handleApplyBulkFill(overwrite: boolean) {
+    const trimmedHome = bulkHomeCode.trim();
+    const trimmedFormat = bulkFormat.trim();
+    const trimmedAudio = bulkAudioSpec.trim();
+    const trimmedEdition = bulkEdition.trim();
+    const trimmedNotes = bulkNotes.trim();
+    const parsedPrice = bulkPrice.trim() ? Number.parseInt(bulkPrice.trim(), 10) : null;
+    const validPrice =
+      parsedPrice !== null && Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : null;
+    const parsedYear = bulkYear.trim() ? Number.parseInt(bulkYear.trim(), 10) : null;
+    const validYear =
+      parsedYear !== null && Number.isFinite(parsedYear) && parsedYear >= 1800 && parsedYear <= 9999
+        ? parsedYear
+        : null;
+
+    if (
+      !trimmedHome &&
+      !trimmedFormat &&
+      !trimmedAudio &&
+      !trimmedEdition &&
+      !trimmedNotes &&
+      validPrice === null &&
+      validYear === null
+    ) {
+      pushToast({ tone: 'info', title: t('bulkFillNoFieldsToast') });
+      return;
+    }
+
+    const visibleSet = new Set(visibleRows.map((r) => r.rowNumber));
+    let homeOffset = 0;
+    let updatedRows = 0;
+
+    const nextRows = rows.map((row) => {
+      const inScope =
+        bulkScope === 'all'
+          ? true
+          : bulkScope === 'visible'
+            ? visibleSet.has(row.rowNumber)
+            : row.included && Boolean(row.title.trim());
+
+      if (!inScope) return row;
+
+      let changed = false;
+      const patch: Partial<EditableImportRow> = {};
+
+      if (trimmedHome && (overwrite || !row.homeCode?.trim())) {
+        patch.homeCode = bulkAutoNumber
+          ? formatSequentialCode(trimmedHome, homeOffset)
+          : trimmedHome;
+        homeOffset += 1;
+        changed = true;
+      }
+      if (trimmedFormat && (overwrite || !row.format?.trim())) {
+        patch.format = trimmedFormat;
+        changed = true;
+      }
+      if (trimmedAudio && (overwrite || !row.audioSpec?.trim())) {
+        patch.audioSpec = trimmedAudio;
+        changed = true;
+      }
+      if (trimmedEdition && (overwrite || !row.edition?.trim())) {
+        patch.edition = trimmedEdition;
+        changed = true;
+      }
+      if (trimmedNotes && (overwrite || !row.notes?.trim())) {
+        patch.notes = trimmedNotes;
+        changed = true;
+      }
+      if (validPrice !== null && (overwrite || row.price === null)) {
+        patch.price = validPrice;
+        changed = true;
+      }
+      if (validYear !== null && (overwrite || row.releaseYear === null)) {
+        patch.releaseYear = validYear;
+        changed = true;
+      }
+
+      if (!changed) return row;
+      updatedRows += 1;
+      return { ...row, ...patch };
+    });
+
+    onRowsChange(nextRows);
+    pushToast({
+      tone: 'success',
+      title: t('bulkFillAppliedToast', { count: updatedRows }),
+    });
   }
 
   function applyTmdbDetail(row: EditableImportRow, detail: TmdbMovieDetailDto): EditableImportRow {
@@ -412,6 +536,126 @@ export function ImportReviewTable({
         </div>
       </div>
 
+      <div className="rounded-panel border border-border bg-warm/35 p-3">
+        <button
+          type="button"
+          onClick={() => setBulkOpen((prev) => !prev)}
+          aria-expanded={bulkOpen}
+          className="flex w-full items-center justify-between gap-2 text-left"
+        >
+          <div className="flex items-center gap-2">
+            <Layers className="size-4 text-accent-foreground" />
+            <div>
+              <span className="text-xs font-semibold text-foreground">{t('bulkFillTitle')}</span>
+              <span className="ml-2 text-xs text-muted">{t('bulkFillSubtitle')}</span>
+            </div>
+          </div>
+          <ChevronDown
+            className={`size-4 text-muted transition-transform ${bulkOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+
+        {bulkOpen && (
+          <div className="mt-3 space-y-3 border-t border-border/70 pt-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Input
+                label={t('fieldHomeCode')}
+                value={bulkHomeCode}
+                onChange={(e) => setBulkHomeCode(e.target.value)}
+                placeholder="H-001"
+              />
+              <Input
+                label={t('fieldFormat')}
+                value={bulkFormat}
+                onChange={(e) => setBulkFormat(e.target.value)}
+                placeholder="2D 25G, 4K 66G…"
+              />
+              <Input
+                label={t('fieldAudioSpec')}
+                value={bulkAudioSpec}
+                onChange={(e) => setBulkAudioSpec(e.target.value)}
+                placeholder="Dolby Atmos"
+              />
+              <Input
+                label={t('fieldEdition')}
+                value={bulkEdition}
+                onChange={(e) => setBulkEdition(e.target.value)}
+                placeholder="Theatrical…"
+              />
+              <NumberInput
+                label={t('fieldPrice')}
+                unit="VND"
+                value={bulkPrice}
+                onValueChange={setBulkPrice}
+                placeholder="25000"
+              />
+              <NumberInput
+                label={t('fieldYear')}
+                maxLength={4}
+                value={bulkYear}
+                onValueChange={setBulkYear}
+                placeholder="2026"
+              />
+              <div className="sm:col-span-2">
+                <Input
+                  label={t('fieldNotes')}
+                  value={bulkNotes}
+                  onChange={(e) => setBulkNotes(e.target.value)}
+                  placeholder="Shelf A1…"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <select
+                  aria-label={t('bulkFillTitle')}
+                  value={bulkScope}
+                  onChange={(e) => setBulkScope(e.target.value as BulkScope)}
+                  className="h-control-sm rounded-control border border-border bg-surface px-2.5 text-xs text-foreground"
+                >
+                  <option value="included">
+                    {t('bulkFillScopeIncluded', { count: includedCount })}
+                  </option>
+                  <option value="all">{t('bulkFillScopeAll', { count: rows.length })}</option>
+                  <option value="visible">
+                    {t('bulkFillScopeVisible', { count: visibleRows.length })}
+                  </option>
+                </select>
+
+                <Checkbox
+                  label={t('bulkFillAutoNumber')}
+                  checked={bulkAutoNumber}
+                  onCheckedChange={(checked) => setBulkAutoNumber(Boolean(checked))}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={clearBulkInputs}>
+                  {t('bulkFillClearBtn')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleApplyBulkFill(false)}
+                >
+                  {t('bulkFillMissingBtn')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleApplyBulkFill(true)}
+                >
+                  {t('bulkFillOverwriteBtn')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {tmdbConfigured && (
         <div className="flex flex-col gap-3 rounded-panel border border-border bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2">
@@ -500,7 +744,8 @@ export function ImportReviewTable({
           <TableRow>
             <TableHead className="w-10" />
             <TableHead className="w-10">#</TableHead>
-            <TableHead>Catalog #</TableHead>
+            <TableHead>{t('colHomeCode')}</TableHead>
+            <TableHead>{t('colSellerCatalog')}</TableHead>
             <TableHead>Movie &amp; Vietnamese Title</TableHead>
             <TableHead>Year</TableHead>
             <TableHead>Format</TableHead>
@@ -523,6 +768,16 @@ export function ImportReviewTable({
                 />
               </TableCell>
               <TableCell className="font-mono text-xs text-muted">{row.rowNumber}</TableCell>
+              <TableCell className="w-24">
+                <input
+                  type="text"
+                  aria-label={`Home ID row ${row.rowNumber}`}
+                  value={row.homeCode ?? ''}
+                  onChange={(e) => updateRow(row.rowNumber, { homeCode: e.target.value || null })}
+                  placeholder="H-001"
+                  className="h-7 w-20 rounded-small border border-border bg-surface px-2 font-mono text-xs focus:border-primary focus:outline-none"
+                />
+              </TableCell>
               <TableCell className="w-24">
                 <input
                   type="text"

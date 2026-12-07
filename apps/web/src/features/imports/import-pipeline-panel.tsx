@@ -3,6 +3,7 @@
 import type {
   ImportCleanerConfig,
   ImportColumnKey,
+  ImportDefaultsConfig,
   ImportExtractorConfig,
   ImportMapping,
   ImportPreviewRowDto,
@@ -10,14 +11,15 @@ import type {
 import { useState } from 'react';
 import { RefreshCw, Save, Wand2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Badge, Button, Checkbox, Input, Select } from '@/components/ui';
+import { Badge, Button, Checkbox, Input, NumberInput, Select } from '@/components/ui';
 
 export const MAPPING_FIELDS: Array<{ key: ImportColumnKey; label: string }> = [
   { key: 'title', label: 'Movie Title *' },
   { key: 'vietnameseTitle', label: 'Vietnamese Title' },
   { key: 'originalTitle', label: 'Original Title' },
   { key: 'releaseYear', label: 'Release Year' },
-  { key: 'catalogNumber', label: 'Catalog #' },
+  { key: 'homeCode', label: 'Home ID (ID ở nhà)' },
+  { key: 'catalogNumber', label: 'Seller Catalog #' },
   { key: 'format', label: 'Format' },
   { key: 'audioSpec', label: 'Audio / Spec' },
   { key: 'edition', label: 'Edition' },
@@ -31,6 +33,7 @@ export function ImportPipelinePanel({
   mapping,
   extractors,
   cleaners,
+  defaults,
   previewRows,
   totalSheetRows,
   truncated,
@@ -40,6 +43,7 @@ export function ImportPipelinePanel({
   onMappingChange,
   onExtractorsChange,
   onCleanersChange,
+  onDefaultsChange,
   onRefreshPreview,
   onSavePreset,
 }: {
@@ -47,6 +51,7 @@ export function ImportPipelinePanel({
   mapping: ImportMapping;
   extractors: ImportExtractorConfig;
   cleaners: ImportCleanerConfig;
+  defaults: ImportDefaultsConfig;
   previewRows: ImportPreviewRowDto[];
   totalSheetRows: number;
   truncated: boolean;
@@ -56,6 +61,7 @@ export function ImportPipelinePanel({
   onMappingChange: (next: ImportMapping) => void;
   onExtractorsChange: (next: ImportExtractorConfig) => void;
   onCleanersChange: (next: ImportCleanerConfig) => void;
+  onDefaultsChange: (next: ImportDefaultsConfig) => void;
   onRefreshPreview: () => void;
   onSavePreset: (name: string) => void;
 }) {
@@ -329,11 +335,93 @@ export function ImportPipelinePanel({
                   className="font-mono text-xs"
                 />
                 <p className="font-mono text-[11px] text-muted">
-                  Groups: catalogNumber, title, vietnameseTitle, releaseYear, format, audioSpec,
-                  edition
+                  Groups: homeCode, catalogNumber, title, vietnameseTitle, releaseYear, format,
+                  audioSpec, edition
                 </p>
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-panel border border-border bg-warm/35 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">{t('defaultsTitle')}</h3>
+            <p className="text-xs text-muted">{t('defaultsDescription')}</p>
+          </div>
+          <Checkbox
+            label={t('defaultsOverwrite')}
+            checked={Boolean(defaults.overwriteExisting)}
+            onCheckedChange={(checked) =>
+              onDefaultsChange({ ...defaults, overwriteExisting: Boolean(checked) })
+            }
+          />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            label={t('fieldHomeCode')}
+            value={defaults.homeCode ?? ''}
+            onChange={(e) => onDefaultsChange({ ...defaults, homeCode: e.target.value })}
+            placeholder="H-001"
+          />
+          <Input
+            label={t('fieldFormat')}
+            value={defaults.format ?? ''}
+            onChange={(e) => onDefaultsChange({ ...defaults, format: e.target.value })}
+            placeholder="2D 25G, 4K 66G…"
+          />
+          <Input
+            label={t('fieldAudioSpec')}
+            value={defaults.audioSpec ?? ''}
+            onChange={(e) => onDefaultsChange({ ...defaults, audioSpec: e.target.value })}
+            placeholder="Dolby Atmos"
+          />
+          <Input
+            label={t('fieldEdition')}
+            value={defaults.edition ?? ''}
+            onChange={(e) => onDefaultsChange({ ...defaults, edition: e.target.value })}
+            placeholder="Theatrical…"
+          />
+          <NumberInput
+            label={t('fieldPrice')}
+            unit="VND"
+            value={
+              defaults.price !== null && defaults.price !== undefined ? String(defaults.price) : ''
+            }
+            onValueChange={(val) => {
+              const num = val.trim() ? Number.parseInt(val.trim(), 10) : null;
+              onDefaultsChange({
+                ...defaults,
+                price: num !== null && Number.isFinite(num) ? num : null,
+              });
+            }}
+            placeholder="25000"
+          />
+          <NumberInput
+            label={t('fieldYear')}
+            maxLength={4}
+            value={
+              defaults.releaseYear !== null && defaults.releaseYear !== undefined
+                ? String(defaults.releaseYear)
+                : ''
+            }
+            onValueChange={(val) => {
+              const num = val.trim() ? Number.parseInt(val.trim(), 10) : null;
+              onDefaultsChange({
+                ...defaults,
+                releaseYear: num !== null && Number.isFinite(num) ? num : null,
+              });
+            }}
+            placeholder="2026"
+          />
+          <div className="sm:col-span-2">
+            <Input
+              label={t('fieldNotes')}
+              value={defaults.notes ?? ''}
+              onChange={(e) => onDefaultsChange({ ...defaults, notes: e.target.value })}
+              placeholder="Shelf A1…"
+            />
           </div>
         </div>
       </div>
@@ -397,6 +485,11 @@ export function ImportPipelinePanel({
                 <p className="truncate font-mono text-[11px] text-muted">{row.rawTitle}</p>
               )}
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {row.homeCode && (
+                  <Badge variant="blue" className="font-mono">
+                    {row.homeCode}
+                  </Badge>
+                )}
                 {row.catalogNumber && (
                   <Badge variant="cream" className="font-mono">
                     {row.catalogNumber}
@@ -415,6 +508,12 @@ export function ImportPipelinePanel({
                 {row.audioSpec && (
                   <Badge variant="cream" className="font-mono">
                     {row.audioSpec}
+                  </Badge>
+                )}
+                {row.edition && <Badge variant="brown">{row.edition}</Badge>}
+                {row.price !== null && (
+                  <Badge variant="cream" className="font-mono">
+                    {row.price.toLocaleString('vi-VN')}đ
                   </Badge>
                 )}
                 <Badge

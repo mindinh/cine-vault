@@ -113,6 +113,7 @@ describe('LibraryScreen', () => {
               movieId: 'm-1',
               purchaseBatchId: null,
               purchaseBatchTitle: null,
+              homeCode: 'H-001',
               catalogNumber: '0012',
               format: '2D 25G',
               audioSpec: 'TrueHD 7.1.4',
@@ -133,7 +134,8 @@ describe('LibraryScreen', () => {
 
     renderLibrary('en');
 
-    expect(await screen.findByText('0012')).toBeInTheDocument();
+    expect(await screen.findByText('H-001')).toBeInTheDocument();
+    expect(screen.getByText('0012')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /2D 25G/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add a movie copy' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Delete/i })).not.toBeInTheDocument();
@@ -178,7 +180,8 @@ describe('LibraryScreen', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Thêm bản phim' }));
     await user.type(screen.getByLabelText(/Tên phim/), 'Other Mommy');
-    await user.type(screen.getByLabelText(/Mã số đĩa/), 'B7074');
+    await user.type(screen.getByLabelText(/ID ở nhà/), 'H-001');
+    await user.type(screen.getByLabelText(/Mã chỗ bán/), 'B7074');
     await user.type(screen.getByRole('combobox', { name: /Định dạng/ }), '2D 25G');
     await user.type(screen.getByLabelText(/Âm thanh/), 'TrueHD 7.1.4 Dolby Atmos');
     await user.click(screen.getByRole('button', { name: 'Lưu bản phim' }));
@@ -187,6 +190,7 @@ describe('LibraryScreen', () => {
       expect(apiClient.createMovie).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Other Mommy',
+          homeCode: 'H-001',
           catalogNumber: 'B7074',
           format: '2D 25G',
           audioSpec: 'TrueHD 7.1.4 Dolby Atmos',

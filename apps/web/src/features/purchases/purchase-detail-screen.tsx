@@ -104,6 +104,7 @@ export function PurchaseDetailScreen({ batchId }: { batchId: string }) {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead>{tLib('colHomeCode')}</TableHead>
                         <TableHead>{tLib('colCatalog')}</TableHead>
                         <TableHead>{tLib('colMovie')}</TableHead>
                         <TableHead>{tLib('colFormat')}</TableHead>
@@ -114,6 +115,9 @@ export function PurchaseDetailScreen({ batchId }: { batchId: string }) {
                     <TableBody>
                       {batch.copies.map((copy) => (
                         <TableRow key={copy.id}>
+                          <TableCell className="font-mono text-xs text-foreground">
+                            {copy.homeCode ?? '—'}
+                          </TableCell>
                           <TableCell className="font-mono text-xs text-accent-foreground">
                             {copy.catalogNumber ?? '—'}
                           </TableCell>

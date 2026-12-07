@@ -41,6 +41,7 @@ export function LibraryTable({
       <TableHeader>
         <TableRow>
           <TableHead className="w-12" />
+          <TableHead>{t('colHomeCode')}</TableHead>
           <TableHead>{t('colCatalog')}</TableHead>
           <TableHead>{t('colMovie')}</TableHead>
           <TableHead>{t('colFormat')}</TableHead>
@@ -65,6 +66,9 @@ export function LibraryTable({
                     compact
                   />
                 </Link>
+              </TableCell>
+              <TableCell className="font-mono text-xs font-medium text-foreground">
+                {primaryCopy?.homeCode ?? '—'}
               </TableCell>
               <TableCell className="font-mono text-xs font-medium text-accent-foreground">
                 {primaryCopy?.catalogNumber ?? '—'}

@@ -55,6 +55,7 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [tmdbDialogOpen, setTmdbDialogOpen] = useState(false);
   const [deletingCopy, setDeletingCopy] = useState<MovieCopyDto | null>(null);
+  const [homeCode, setHomeCode] = useState('');
   const [catalogNumber, setCatalogNumber] = useState('');
   const [format, setFormat] = useState('');
   const [audioSpec, setAudioSpec] = useState('');
@@ -68,6 +69,7 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
     await addCopyMutation.mutateAsync({
       movieId,
       payload: {
+        homeCode: homeCode.trim() || undefined,
         catalogNumber: catalogNumber.trim() || undefined,
         format: format.trim() || undefined,
         audioSpec: audioSpec.trim() || undefined,
@@ -77,6 +79,7 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
     });
 
     setCopyDialogOpen(false);
+    setHomeCode('');
     setCatalogNumber('');
     setFormat('');
     setAudioSpec('');
@@ -131,7 +134,7 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
                     posterUrl={movie.posterUrl}
                     title={movie.title}
                     releaseYear={movie.releaseYear}
-                    catalogNumber={movie.copies[0]?.catalogNumber}
+                    catalogNumber={movie.copies[0]?.homeCode || movie.copies[0]?.catalogNumber}
                     className="shadow-panel"
                   />
                 </div>
@@ -254,6 +257,7 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead>{tLib('colHomeCode')}</TableHead>
                         <TableHead>{tLib('colCatalog')}</TableHead>
                         <TableHead>{tLib('colFormat')}</TableHead>
                         <TableHead>{tLib('colAudio')}</TableHead>
@@ -268,6 +272,9 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
                     <TableBody>
                       {movie.copies.map((copy) => (
                         <TableRow key={copy.id}>
+                          <TableCell className="font-mono text-xs font-semibold text-foreground">
+                            {copy.homeCode ?? '—'}
+                          </TableCell>
                           <TableCell className="font-mono text-xs font-semibold text-accent-foreground">
                             <div>{copy.catalogNumber ?? '—'}</div>
                             {copy.rawTitle && (
@@ -360,19 +367,25 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
               <form id="add-copy-form" onSubmit={handleAddCopy} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <Input
+                    label={tLib('addCopy.homeCode')}
+                    value={homeCode}
+                    onChange={(e) => setHomeCode(e.target.value)}
+                    placeholder="H-001"
+                  />
+                  <Input
                     label={tLib('addCopy.catalogNumber')}
                     value={catalogNumber}
                     onChange={(e) => setCatalogNumber(e.target.value)}
                     placeholder="B7074"
                   />
-                  <FormatCombobox
-                    label={tLib('addCopy.format')}
-                    value={format}
-                    onValueChange={setFormat}
-                    options={facetsQuery.data?.formats ?? []}
-                    placeholder="2D 25G, 4K 66G…"
-                  />
                 </div>
+                <FormatCombobox
+                  label={tLib('addCopy.format')}
+                  value={format}
+                  onValueChange={setFormat}
+                  options={facetsQuery.data?.formats ?? []}
+                  placeholder="2D 25G, 4K 66G…"
+                />
                 <Input
                   label={tLib('addCopy.audioSpec')}
                   value={audioSpec}
@@ -405,7 +418,11 @@ export function MovieDetailScreen({ movieId }: { movieId: string }) {
               }}
               title={t('confirmDeleteCopyTitle')}
               description={t('confirmDeleteCopyDescription', {
-                label: deletingCopy?.catalogNumber ?? deletingCopy?.edition ?? 'Copy',
+                label:
+                  deletingCopy?.homeCode ??
+                  deletingCopy?.catalogNumber ??
+                  deletingCopy?.edition ??
+                  'Copy',
               })}
               confirmLabel={deleteCopyMutation.isPending ? tCommon('deleting') : tCommon('delete')}
               cancelLabel={tCommon('cancel')}

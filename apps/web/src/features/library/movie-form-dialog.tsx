@@ -31,6 +31,7 @@ function MovieFormFields({
   const [releaseYear, setReleaseYear] = useState(
     mode === 'edit' && initialMovie?.releaseYear ? String(initialMovie.releaseYear) : '',
   );
+  const [homeCode, setHomeCode] = useState('');
   const [catalogNumber, setCatalogNumber] = useState('');
   const [format, setFormat] = useState('');
   const [audioSpec, setAudioSpec] = useState('');
@@ -57,6 +58,7 @@ function MovieFormFields({
       title: trimmedTitle,
       vietnameseTitle: vietnameseTitle.trim() || undefined,
       releaseYear: parsedYear,
+      homeCode: homeCode.trim() || undefined,
       catalogNumber: catalogNumber.trim() || undefined,
       format: format.trim() || undefined,
       audioSpec: audioSpec.trim() || undefined,
@@ -97,13 +99,20 @@ function MovieFormFields({
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <NumberInput
               label={t('addCopy.releaseYear')}
               maxLength={4}
               value={releaseYear}
               onValueChange={setReleaseYear}
               placeholder="2026"
+            />
+            <Input
+              label={t('addCopy.homeCode')}
+              hint={t('addCopy.homeCodeHint')}
+              value={homeCode}
+              onChange={(e) => setHomeCode(e.target.value)}
+              placeholder="H-001"
             />
             <Input
               label={t('addCopy.catalogNumber')}

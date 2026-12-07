@@ -150,6 +150,7 @@ export interface CreateMoviePayload {
   overview?: string;
   genres?: string[];
   runtimeMinutes?: number;
+  homeCode?: string;
   catalogNumber?: string;
   format?: string;
   audioSpec?: string;
@@ -172,6 +173,7 @@ export interface UpdateMoviePayload {
 }
 
 export interface CreateCopyPayload {
+  homeCode?: string;
   catalogNumber?: string;
   format?: string;
   audioSpec?: string;
@@ -394,6 +396,7 @@ export function confirmImportWorkbook(
         | 'originalTitle'
         | 'vietnameseTitle'
         | 'releaseYear'
+        | 'homeCode'
         | 'catalogNumber'
         | 'format'
         | 'audioSpec'
@@ -432,6 +435,7 @@ export function confirmImportWorkbook(
       originalTitle: clampStr(row.originalTitle, 300),
       vietnameseTitle: clampStr(row.vietnameseTitle, 300),
       releaseYear: row.releaseYear ?? null,
+      homeCode: clampStr(row.homeCode, 64),
       catalogNumber: clampStr(row.catalogNumber, 64),
       format: clampStr(row.format, 100),
       audioSpec: clampStr(row.audioSpec, 200),

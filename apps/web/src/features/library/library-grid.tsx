@@ -73,6 +73,11 @@ export function LibraryGrid({
 
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
                   {movie.releaseYear && <span className="font-mono">{movie.releaseYear}</span>}
+                  {primaryCopy?.homeCode && (
+                    <Badge variant="blue" className="px-1.5 py-0 font-mono text-[10px]">
+                      {primaryCopy.homeCode}
+                    </Badge>
+                  )}
                   {primaryCopy?.catalogNumber && (
                     <Badge variant="cream" className="px-1.5 py-0 font-mono text-[10px]">
                       {primaryCopy.catalogNumber}
