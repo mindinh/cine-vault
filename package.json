@@ -12,6 +12,7 @@
     "dev:web": "pnpm --filter @cine-vault/web dev",
     "dev:api": "pnpm --filter @cine-vault/api dev",
     "build": "pnpm build:web",
+    "start": "pnpm --filter @cine-vault/web start",
     "lint": "eslint . --no-error-on-unmatched-pattern",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -29,7 +30,7 @@
     "db:deploy": "pnpm --filter @cine-vault/api db:deploy",
     "db:studio": "pnpm --filter @cine-vault/api db:studio",
     "build:shared": "pnpm --filter @cine-vault/shared build",
-    "build:web": "pnpm --filter @cine-vault/shared build && pnpm --filter @cine-vault/web build",
+    "build:web": "pnpm --filter @cine-vault/web build",
     "build:api": "pnpm --filter @cine-vault/shared build && pnpm --filter @cine-vault/api build",
     "typecheck:api": "pnpm --filter @cine-vault/shared build && pnpm --filter @cine-vault/api typecheck"
   },
